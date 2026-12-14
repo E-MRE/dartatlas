@@ -21,7 +21,30 @@ The `dart_atlas/1` snapshot has nodes and directed edges. File IDs are relative 
 
 Impact walks incoming edges and returns each reachable consumer once with the edge toward the requested target. Names must be unique. Use an exact ID when a name is ambiguous. File impact follows imports. Member impact follows captured static references. A missing edge does not imply safety. Dynamic dispatch, providers, generated routes, exports, test coverage and runtime configuration require additional analysis. Local declarations are metadata on the containing declaration.
 
-The experimental Floorplan 0.11 adapter emits files, symbols and import edges only. Supply a separate architecture.json to the Floorplan builder. No viewer is bundled.
+The low-level `floorplan` command exports files, symbols and imports for a custom architecture.json. The optional adapter below builds the architecture and HTML automatically.
+
+## Explore Flutter request paths
+
+From this checkout, use Node 22+ and a trusted local copy of [Floorplan 0.11.0](https://github.com/haydenschmitty/floorplan/tree/v0.11.0). The adapter invokes that copy's builder. The viewer is not bundled. Set FLOORPLAN_SKILL to the directory containing scripts/build.mjs and assets/page-safety.mjs.
+
+```sh
+mkdir -p .dartatlas
+dart run bin/dartatlas.dart scan /path/to/package --flutter > .dartatlas/graph.json
+dart run bin/dartatlas.dart traces .dartatlas/graph.json > .dartatlas/traces.json
+node tool/map.mjs .dartatlas/graph.json .dartatlas/traces.json "$FLOORPLAN_SKILL" .dartatlas/maps
+```
+
+Use a fresh output directory each time. Open `.dartatlas/maps/index.html` locally. Search for a method or a source file, choose a map and select a block. Expand **Kod ayrıntıları** to inspect a file, class, fields, methods and local variables. Select **Akışlar** to step through a request. Interface labels are localized for Turkish and identifiers retain their source spelling. The adapter targets a specific viewer template. Check the generated pages before changing versions.
+
+The `--flutter` option adds evidence to the snapshot. It can include relative endpoint and route paths. Keep snapshots, traces and HTML private. Only combine files from the same scan. The adapter does not send application requests.
+
+### What counts as a match
+
+- A view-like class or screen calls a Cubit. The analyzer resolves member references. Constructor links can lead back to a page or AutoRoute registration.
+- A field initialized with a null-coalescing default selects a possible implementation. The trace follows up to four such calls. The first override is checked against observed named arguments. A missing constructor site is shown as uncertain.
+- A named endpoint argument leads to a relative path or a template on an Endpoints class. A service lookup and a single matching registration lead to a RequestType verb. This convention covers a subset of Flutter applications.
+- Static links in the snapshot stay independent of these inferred paths. Multiple runtime registrations, factories, overrides, callbacks and other HTTP libraries can produce gaps or false matches. The test block lists direct references, not coverage.
+- With no matching traces the adapter builds an import map grouped by source directory. This does not prove the absence of network requests.
 
 ## Check changes
 
@@ -34,6 +57,6 @@ dart test
 ## Roadmap
 
 1. Keep the graph independent of frameworks. Test declaration identity, multi-field declarations, cycles, package imports and partial analysis.
-2. Add optional Flutter conventions and trace evidence. Keep inferred bindings separate from resolved calls. Expose the graph via a Floorplan adapter with localized controls and original symbol names.
+2. Extend the optional Flutter conventions and validate more routing and dependency injection patterns.
 3. Measure change impact against known edits and tests. Avoid matching by method name alone.
 4. Validate on independent projects and publish only after reviewing compatibility, privacy, licensing and examples.

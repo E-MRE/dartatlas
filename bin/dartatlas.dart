@@ -2,8 +2,9 @@ import 'dart:io';
 import 'dart:convert';
 import 'package:dart_atlas/dart_atlas.dart';
 
-const usage = '''dartatlas scan [project] [--no-tests] > graph.json
+const usage = '''dartatlas scan [project] [--no-tests] [--flutter] > graph.json
 dartatlas impact graph.json <file-or-symbol-id>
+dartatlas traces graph.json
 dartatlas floorplan graph.json''';
 Future<void> main(List<String> args) async {
   try {
@@ -12,11 +13,15 @@ Future<void> main(List<String> args) async {
       return;
     }
     if (args.first == 'scan') {
-      final paths = args.skip(1).where((s) => s != '--no-tests').toList();
+      final paths = args
+          .skip(1)
+          .where((s) => s != '--no-tests' && s != '--flutter')
+          .toList();
       if (paths.length > 1 || paths.any((p) => p.startsWith('-')))
         throw FormatException(usage);
       final graph = await scan(
         Directory(paths.firstOrNull ?? '.'),
+        flutter: args.contains('--flutter'),
         tests: !args.contains('--no-tests'),
       );
       final files = (graph['nodes'] as List).where((x) => x['kind'] == 'file');
@@ -29,7 +34,7 @@ Future<void> main(List<String> args) async {
       return;
     }
     if (args.length == 3 && args.first == 'impact' ||
-        args.length == 2 && args.first == 'floorplan') {
+        args.length == 2 && ['floorplan', 'traces'].contains(args.first)) {
       final graph = jsonDecode(File(args[1]).readAsStringSync());
       if (graph is! Row ||
           graph['schema'] != 'dart_atlas/1' ||
@@ -38,7 +43,11 @@ Future<void> main(List<String> args) async {
         throw FormatException('Expected a dart_atlas/1 snapshot');
       stdout.writeln(
         encode(
-          args.first == 'impact' ? impact(graph, args[2]) : floorplan(graph),
+          args.first == 'impact'
+              ? impact(graph, args[2])
+              : args.first == 'traces'
+              ? flutterTraces(graph)
+              : floorplan(graph),
         ),
       );
       return;

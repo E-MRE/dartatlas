@@ -7,10 +7,17 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:path/path.dart' as p;
 
+part 'src/flutter_hints.dart';
+part 'src/traces.dart';
+
 typedef Row = Map<String, dynamic>;
 
 /// A snapshot contains project-relative paths and identifiers, never source text.
-Future<Row> scan(Directory project, {bool tests = true}) async {
+Future<Row> scan(
+  Directory project, {
+  bool tests = true,
+  bool flutter = false,
+}) async {
   final root = project.resolveSymbolicLinksSync();
   if (!File(p.join(root, 'pubspec.yaml')).existsSync())
     throw FormatException('Expected a Dart package with pubspec.yaml');
@@ -27,7 +34,7 @@ Future<Row> scan(Directory project, {bool tests = true}) async {
   ]..sort();
   if (paths.isEmpty)
     throw FormatException('No Dart sources found in lib, bin or test');
-  final graph = _Graph(root);
+  final graph = _Graph(root, flutter);
   final contexts = AnalysisContextCollection(includedPaths: [root]);
   try {
     for (final path in paths) {
@@ -57,6 +64,7 @@ Future<Row> scan(Directory project, {bool tests = true}) async {
   }
   return {
     'schema': 'dart_atlas/1',
+    if (flutter) 'flutterHints': graph.hints,
     'nodes': graph.nodes.values.toList(),
     'edges': graph.edges
         .where((e) => graph.nodes.containsKey(e['to']))
@@ -68,7 +76,9 @@ class _Graph {
   final String root;
   final nodes = <String, Row>{};
   final edges = <Row>[];
-  _Graph(this.root);
+  final bool flutter;
+  final hints = <Row>[];
+  _Graph(this.root, this.flutter);
   String rel(String s) => p.posix.joinAll(p.split(p.relative(s, from: root)));
   String? id(Element? e) {
     if (e == null) return null;
@@ -123,6 +133,11 @@ class _Visitor extends RecursiveAstVisitor<void> {
       for (final m in e.mixins) {
         edge(n, 'with', g.id(m.element));
       }
+    }
+    if (g.flutter) {
+      if (n is VariableDeclaration) capturePath(n.initializer);
+      if (n is MethodDeclaration && n.body is ExpressionFunctionBody)
+        capturePath((n.body as ExpressionFunctionBody).expression);
     }
     body();
     owner = prev;
@@ -203,13 +218,21 @@ class _Visitor extends RecursiveAstVisitor<void> {
   }
 
   @override
+  void visitConstructorFieldInitializer(ConstructorFieldInitializer n) {
+    if (g.flutter) fallback(n);
+    super.visitConstructorFieldInitializer(n);
+  }
+
+  @override
   void visitMethodInvocation(MethodInvocation n) {
+    if (g.flutter) invocation(n);
     edge(n, 'calls', g.id(n.methodName.element));
     super.visitMethodInvocation(n);
   }
 
   @override
   void visitInstanceCreationExpression(InstanceCreationExpression n) {
+    if (g.flutter) creation(n);
     final e = n.constructorName.element;
     edge(
       n,

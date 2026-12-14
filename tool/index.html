@@ -1,0 +1,29 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DartAtlas · Haritalar</title>
+<style>
+body{margin:6vh auto;padding:0 5vw;max-width:1160px;background:#f7f8f6;color:#172b26;font:16px/1.5 system-ui}
+h1{letter-spacing:-1.5px;font-size:36px;margin:8px 0}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(325px,100%),1fr));gap:16px}
+a{padding:20px;border:1px solid #dce3de;background:white;color:inherit;border-radius:15px;text-decoration:none;overflow-wrap:anywhere}
+a:hover,a:focus{border-color:#156653;box-shadow:0 4px 18px #18453215}
+small{letter-spacing:.1em;color:#156653}h2{font-size:18px;margin:0 0 10px}a p{font-size:14px;color:#536860}
+input{padding:14px 18px;border:1px solid #cbd7d1;border-radius:9px;margin:8px 0 24px;width:100%;font:inherit;box-sizing:border-box}
+</style>
+<small>DARTATLAS</small><h1>Haritalar</h1><p>Bir kutuyu seçip sağdaki <b>Kod ayrıntıları</b> bölümünü aç. Servis seçimleri varsayılan değerlere dayanır.</p>
+<input type="search" aria-label="Harita ara" placeholder="Dosya, sınıf, metot veya API yolu ara">
+<main></main>
+<script>
+const cards=__CARDS__;
+const fold=s=>s.toLowerCase().normalize('NFD').replace(/\u0307/g,'').replaceAll('ı','i');
+const input=document.querySelector('input'), main=document.querySelector('main');
+function render(){
+ main.replaceChildren();
+ for(const c of cards){
+  if(!fold([c.title,c.summary,c.search].join(' ')).includes(fold(input.value.trim())))continue;
+  const a=document.createElement('a'),title=document.createElement('h2'),p=document.createElement('p');
+  a.href=c.filename; title.textContent=c.title;p.textContent=c.summary;a.append(title,p);main.append(a);
+ }
+ document.querySelector('h1').textContent='Haritalar · '+main.childElementCount;
+}
+input.oninput=render;render();
+</script></html>
