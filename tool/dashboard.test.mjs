@@ -104,7 +104,7 @@ test('switching tabs retains search and exact identity even on empty results',()
     }};
   const context=vm.createContext({document,window:{scrollTo(){}}});
   const run=code=>vm.runInContext(code,context);
-  run(['language','model','paths','player','explore','app'].map(n=>source(n+'.js')).join('\n'));
+  run(['language','model','paths', 'bookmarks','player','explore','app'].map(n=>source(n+'.js')).join('\n'));
   for(const [query,id,counts] of [['Other.save',4,[1,0,1,0]],['Store',1,[1,1,0,1]],['/items',3,[0,1,0,1]]]){
     run("input.value="+JSON.stringify(query)+";suggestions();results.children[0].click()");
     counts.forEach((count,i)=>{
@@ -157,7 +157,7 @@ test('walkthrough pairs each UI call site with its own origin and keeps defaults
 
 test('playback pauses on manual navigation, respects reduced motion and restores the graph',()=>{
   const ids=new Map(),events=new Map(),pending=new Set();
-  const el=()=>({children:[],classList:{toggle(){}},setAttribute(){},scrollTo(){},focus(){},
+  const el=()=>({children:[],style:{setProperty(){}},classList:{toggle(){},contains(){return false}},setAttribute(){},scrollTo(){},focus(){},
     get childNodes(){return this.children},
     getBoundingClientRect(){return {top:0,bottom:1}},
     append(...items){this.children.push(...items)},
@@ -168,7 +168,7 @@ test('playback pauses on manual navigation, respects reduced motion and restores
   side.append(original);
   let reduced=false;
   const tour={origins:[{caller:2,line:24}],steps:[{owner:1,id:1,role:'API hedefi',line:32}],api:'POST /store'};
-  const context=vm.createContext({$,el,side,viewport,selected:3,nodes:data.nodes,flows:[{tour,entry:3}],view:2,
+  const context=vm.createContext({editor(){},changes(){},relatedTests(){},$,el,side,viewport,selected:3,nodes:data.nodes,flows:[{tour,entry:3}],view:2,
     name:String,loc:String,input:el(),expanded:new Set(),fit(){},select(){},
     window:{matchMedia:()=>({matches:reduced})},document:{addEventListener:(k,v)=>events.set(k,v)},
     setTimeout:fn=>{pending.add(fn);return fn},clearTimeout:fn=>pending.delete(fn),
@@ -224,4 +224,26 @@ test('indexed snapshots preserve node zero, route evidence and edges',()=>{
     ['open','method',3,1,0]
   ],edges:[[2,1,'creates',4]],flutterHints:[{kind:'route',type:1,value:'/book'}]};
   assert.deepEqual(dashboard(packed,[],[]),dashboard(raw,[],[]));
+});
+
+const {pathRecords,commonStart}=vm.runInNewContext(source('bookmarks.js')+';({pathRecords,commonStart})');
+const finder=vm.runInNewContext(source('paths.js')+';pathFinder');
+function bookmarks(d){
+  const m=model(d), f=finder(m,d.nodes,[],[]);
+  return pathRecords(d.nodes,m,f);
+}
+test('saved links survive reordered ids and line moves, but require the original evidence',()=>{
+  const path=[{id:4},{id:3,type:'calls',evidence:[[4,3,'calls',5]]}];
+  const saved=bookmarks(data).capture(path);
+  const reordered=dashboard({...graph,nodes:[...nodes].reverse(),edges:[{...graph.edges[0],line:75}]},[],[]);
+  const check=bookmarks(reordered).resolve(saved);
+  assert.equal(check.status,'ok');
+  assert.equal(check.path.at(-1).evidence[0][3],75);
+  assert.equal(bookmarks({...data,edges:[]}).resolve(saved).status,'changed');
+  assert.equal(bookmarks({...data,edges:[[4,3,'references',5]]}).resolve(saved).status,'changed');
+  const update=patch=>bookmarks({...data,nodes:data.nodes.map((n,i)=>i===3?{...n,...patch}:n)}).resolve(saved);
+  assert.equal(update({name:'renamed'}).status,'missing');
+  assert.equal(update({signature:['void',['arg','int']]}).status,'missing');
+  assert.equal(bookmarks({...data,nodes:[...data.nodes,data.nodes[3]]}).resolve(saved).status,'changed');
+  assert.equal(commonStart(saved,[saved[0],{...saved[1],type:'references'}]),1);
 });

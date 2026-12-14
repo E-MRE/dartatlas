@@ -16,9 +16,39 @@ function createPlayer(){
     text.split(/(?<=\.)/).forEach((piece,i)=>{if(i)b.append(el('wbr'));b.append(piece)});
     return b;
   }
+  const overview=$('#overview');
+  // Fold the path back across the next row, keeping consecutive steps adjacent.
+  function layoutPath(){
+    const cards=[...track.children];
+    const overview=track.classList.contains('overview');
+    if(!overview){
+      for(const card of cards)card.style.gridArea='';
+      return;
+    }
+    const max=Math.max(1,Math.floor((track.clientWidth-12)/(track.clientWidth<590?157:211)));
+    const cols=Math.ceil(cards.length/Math.ceil(cards.length/max))||1;
+    track.style.setProperty('--cols',cols);
+    cards.forEach((card,i)=>{
+      const row=Math.floor(i/cols),column=i%cols;
+      card.style.gridArea=(row+1)+' / '+(row%2?cols-column:column+1);
+      card.dataset.direction=column===0?'down':row%2?'left':'right';
+    });
+  }
+  function toggleOverview(on){
+    track.classList.toggle('overview',on);
+    overview.setAttribute('aria-pressed',on);
+    overview.textContent=on?ui('Adım adım','Step by step'):ui('Tüm yol','Full path');
+    if(active){layoutPath();focusStep(false)}
+  }
+  overview.onclick=()=>toggleOverview(!track.classList.contains('overview'));
   function focusStep(animate){
     const card=track.children[index];
     if(!card)return;
+    if(track.classList.contains('overview')){
+      if(card.offsetTop<track.scrollTop||card.offsetTop+card.offsetHeight>track.scrollTop+track.clientHeight)
+        track.scrollTo({top:Math.max(0,card.offsetTop-12)});
+      return;
+    }
     track.scrollTo({left:card.offsetLeft+(card.offsetWidth-track.clientWidth)/2,
       behavior:animate&&!reduced()?'smooth':'instant'});
   }
@@ -28,7 +58,7 @@ function createPlayer(){
     panel.setAttribute('aria-expanded',!side.hidden);
     panel.title=side.hidden?ui('Ayrıntı panelini aç','Open details panel'):ui('Ayrıntı panelini daralt','Collapse details panel');
     panel.setAttribute('aria-label',panel.title);
-    if(active)focusStep(false);
+    if(active){layoutPath();focusStep(false)}
   };
   function stop(){
     clearTimeout(timer);timer=null;
@@ -63,6 +93,8 @@ function createPlayer(){
     source.title=ui('Kaynak tanımını haritada aç','Show source declaration on map');
     info.replaceChildren(el('span',current.inferred?ui('Olası bağlantı','Inferred link'):ui('Kaynakta görüldü','Found in source'),'tag'),
       el('h2',current.heading||questions[current.role]),el('p',current.reason),source);
+    editor(info,current.owner,current.line);
+    changes(info,current.owner);
     for(const [i,b] of [...$('#playlist').children].entries()){
       b.setAttribute('aria-current',i===index?'step':'false');
       if(i===index&&!side.hidden){
@@ -101,13 +133,24 @@ function createPlayer(){
     track.replaceChildren();
     steps.forEach((s,i)=>{
       const card=btn('',()=>move(i),'station'+(s.inferred?' guess':''));
-      card.append(el('span',(i+1)+' · '+roleLabel(s.role)),title(s.title));
+      const [icon,tone]=({
+        Ekran:['▣','#275995'],Çağıran:['↗','#275995'],'Durum yönetimi':['◈','#076954'],
+        Repository:['▤','#67469b'],Servis:['⚙','#925215'],'Servis kaydı':['◇','#925215'],
+        'Ağ katmanı':['⇄','#126478'],'API hedefi':['◎','#a33859']
+      })[s.role]||[s.inferred?'◇':'↗',s.inferred?'#925215':'#076954'];
+      const heading=icon+'  '+(i+1)+' · '+roleLabel(s.role);
+      card.style.setProperty('--tone',tone);
+      card.append(el('span',heading),title(s.title));
+      changes(card,s.id??s.owner);
       track.append(card);
       const row=btn('',()=>move(i));
-      row.append(el('span',(i+1)+' · '+roleLabel(s.role)),title(s.title));
+      row.style.setProperty('--tone',tone);
+      row.append(el('span',heading),title(s.title));
       playlist.append(row);
     });
+    relatedTests(steps.flatMap(s=>[s.id,s.owner]).filter(Number.isInteger),side);
     side.scrollTop=0;
+    layoutPath();
     move(0,auto);
   }
   function open(choices){
@@ -115,6 +158,7 @@ function createPlayer(){
     returnFocus=document.activeElement;
     previous={contents:[...side.childNodes],side:side.scrollTop,left:viewport.scrollLeft,top:viewport.scrollTop};
     active=true;
+    toggleOverview(false);
     options=choices;
     origin.replaceChildren();
     origin.hidden=!!choices[0].sequence;
@@ -162,6 +206,6 @@ function createPlayer(){
     const actions={ArrowLeft:prev,ArrowRight:next,Escape:$('#exit')};
     if(Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key].click()}
   });
-  window.addEventListener?.('resize',()=>{if(active)focusStep(false)});
+  window.addEventListener?.('resize',()=>{if(active){layoutPath();focusStep(false)}});
   return {update,link,replay:sequence=>open([{sequence}])};
 }

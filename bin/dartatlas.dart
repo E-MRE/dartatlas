@@ -10,6 +10,17 @@ import 'package:yaml/yaml.dart';
 
 final options = ArgParser()
   ..addFlag(
+    'git',
+    negatable: false,
+    help: 'Mark staged, unstaged and new files / Git değişikliklerini işaretle',
+  )
+  ..addFlag(
+    'vscode',
+    negatable: false,
+    help:
+        'Include absolute local paths for VS Code / VS Code için yerel tam yolu ekle',
+  )
+  ..addFlag(
     'open',
     defaultsTo: true,
     help: 'Open the generated map in the browser / Tarayıcıda aç',
@@ -128,7 +139,20 @@ Future<void> generate(List<String> args) async {
                 errors == 0 ? 'index.html' : 'partial.html',
               )),
   ).absolute;
-  writeMap(output, await renderMap(graph, name, lang));
+  final changed = config.flag('git') ? await changedPaths(root) : null;
+  if (config.flag('git') && changed == null) {
+    stderr.writeln(msg('Git bilgisi alınamadı.', 'Git status unavailable.'));
+  }
+  writeMap(
+    output,
+    await renderMap(
+      graph,
+      name,
+      lang,
+      changed: changed,
+      editorRoot: config.flag('vscode') ? root.absolute.uri.toString() : null,
+    ),
+  );
   stdout.writeln(output.path);
   if (config.flag('open') && !await openMap(output)) {
     stderr.writeln(

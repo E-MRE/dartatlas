@@ -264,6 +264,43 @@ aside .inlinePlay{display:inline-block;width:auto;padding:5px 11px;font-size:13p
  .walking .pager{position:static;margin:4px auto}
  .walking .empty{margin:12px 0;width:100%}
 }
+#mode,#playhead,#filters{flex-wrap:wrap}
+#saved,#overview,#filters button,#library button{background:white;border:1px solid var(--line);color:var(--accent);font-weight:600;padding:7px 10px;font-size:13px}
+#filters{display:flex;gap:5px}
+#filters [aria-pressed=true],#overview[aria-pressed=true],#library .primary{background:var(--accent);color:white}
+#library{width:min(600px,94vw);border:1px solid var(--line);border-radius:16px;color:var(--ink);padding:20px;max-height:82dvh;overflow-wrap:anywhere}
+#library::backdrop{background:#0a253854;backdrop-filter:blur(2px)}
+#library article{padding:14px;margin-top:12px;border-radius:12px;border:1px solid var(--line)}
+#library input,#library textarea{display:block;width:100%;padding:10px;border:1px solid #abc2ca;background:white;color:var(--ink);font:inherit;border-radius:8px;margin:5px 0 14px}
+#library .ok,.same{color:var(--accent)}
+#library .missing,#library .changed,.split{color:#934617;font-weight:700}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:10px;overflow-wrap:anywhere}
+.compare>div{min-width:0;padding:10px;background:#f5f8fa;border-radius:10px}
+.compare p{font-size:13px}.compare .split{border-left:3px solid #db8d37;padding-left:6px}
+#routes details{padding:10px 0;overflow-wrap:anywhere}
+.past{display:flex;max-width:24vw;overflow:auto;gap:6px;margin-right:12px}
+.past button{background:#edf4f5;color:#45656b;border:1px dashed #91acaf;min-width:142px;overflow-wrap:anywhere}
+#track.overview{display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));padding:18px 22px;gap:32px;align-content:center;align-content:safe center;align-items:stretch;overflow:auto}
+#track.overview:after,#track.overview .station:before,#track.overview .station:after{display:none}
+.station{border-top:4px solid var(--tone);padding:15px 14px}
+.station span,#playlist span{color:var(--tone)}
+.station[aria-current=step]{background:var(--tone);border-color:var(--tone)}
+.station[aria-current=step] span{color:white}
+.station[aria-current=step]:not(:first-child):after{box-shadow:0 0 10px 3px #21bc997a,0 0 0 4px #10a78126}
+.station.passed{border-top-color:var(--tone)}
+#playlist button{border-left:3px solid var(--tone)}
+.git{display:inline-block;font-size:12px;color:#9c4c0a;background:#fff3dc;border-radius:5px;padding:2px 5px}
+.ide{font-size:13px;color:var(--accent);font-weight:600;display:inline-block}
+@media(max-width:700px){.past{max-width:100%;margin:0 0 6px}.past button{font-size:12px;padding:4px;min-width:112px}#origin{max-width:100%}#playhead{padding:8px}#track.overview{padding:12px;gap:22px}#track.overview .station{font-size:12px;min-height:68px;padding:8px}#library{padding:12px}}
+#track.overview .station{transform:none}
+#track.overview .station:not(:first-child):before{display:grid;place-items:center;position:absolute;inset:auto;width:32px;height:32px;color:#4c7385;font-size:20px;border:0}
+#track.overview .station[data-direction=right]:before{content:'→';right:100%;top:calc(50% - 16px)}
+#track.overview .station[data-direction=left]:before{content:'←';left:100%;top:calc(50% - 16px)}
+#track.overview .station[data-direction=down]:before{content:'↓';bottom:100%;left:calc(50% - 16px)}
+#track.overview .station[aria-current=step]:before{color:#078569;font-weight:700}
+@media(max-width:700px){#track.overview .station:not(:first-child):before{width:22px;height:22px;font-size:16px}}
+#playlist button[aria-current=step] span{color:#194942}
+.station .git,.station[aria-current=step] .git{color:#83440a;margin:5px 0 0}
 </style>
 <header>
 <svg viewBox="0 0 32 32" fill="none" stroke="#76e2c4" stroke-width="2.3"><path d="M4 6l8-3 8 4 8-3v22l-8 3-8-4-8 3zM12 3v22M20 7v22"/></svg>
@@ -283,28 +320,29 @@ aside .inlinePlay{display:inline-block;width:auto;padding:5px 11px;font-size:13p
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M15 3v18"/></svg></button></div>
 <main>
 <div id="map">
-<div id="mode"><div id="caption" role="status"></div><button id="explore" hidden>Keşfet</button><button id="target" hidden>Hedef seç</button><button id="launch" hidden>▶ Akışı oynat</button><button id="dependencies" hidden>Bağımlılıkları göster</button></div>
+<div id="mode"><div id="caption" role="status"></div><button id="saved" hidden></button><button id="explore" hidden>Keşfet</button><button id="target" hidden>Hedef seç</button><button id="launch" hidden>▶ Akışı oynat</button><button id="dependencies" hidden>Bağımlılıkları göster</button></div>
 <div id="walk" hidden>
 <div id="walkbar">
 <button id="leave">← Haritaya dön</button>
 <button id="undo" title="Önceki düğüme dön (←)">↶ Geri al</button>
 <button id="forward" title="Tek çıkıştan ilerle (→)">İleri →</button>
-<button id="replay">▶ Yolu oynat</button>
+<button id="savePath"></button><button id="replay">▶ Yolu oynat</button>
 </div>
 <div id="walkfilter"><div id="groups" role="group" aria-label="Bağlantı türü"></div>
 <input id="local" type="search" placeholder="Dallarda ara" aria-label="Dallarda ara" autocomplete="off"></div>
 </div>
+<dialog id="library" aria-labelledby="libTitle"><div class="dialoghead"><h2 id="libTitle"></h2><button id="libClose">✕</button></div><div id="savedBody"></div></dialog>
 <dialog id="destinations" aria-labelledby="dest-title">
 <div class="dialoghead"><h2 id="dest-title">Hedef seç</h2><button id="dismiss" aria-label="Kapat">✕</button></div>
 <div id="start"></div>
 <input id="findtarget" type="search" placeholder="Metot, dosya veya API yolu ara" aria-label="Erişilebilir hedeflerde ara" autocomplete="off">
-<small id="resultcount" role="status"></small>
+<div id="filters"></div><small id="resultcount" role="status"></small>
 <div id="routes"></div>
 </dialog>
 <div id="viewport" tabindex="0" aria-label="İlişki haritası"><div id="tree"></div></div>
 <footer><span id="legend"></span><div class="controls"><button id="minus" aria-label="Uzaklaştır">−</button><button id="fit">Sığdır</button><button id="plus" aria-label="Yakınlaştır">+</button></div></footer>
 <section id="player" hidden aria-label="Akış oynatıcı">
-<div id="playhead"><button id="exit">← Haritaya dön</button><select id="origin" aria-label="Başlangıç noktası"></select></div>
+<div id="playhead"><button id="exit">← Haritaya dön</button><button id="overview" aria-pressed="false"></button><select id="origin" aria-label="Başlangıç noktası"></select></div>
 <div id="track" aria-label="Akış adımları"></div>
 <div id="deck">
 <div id="explanation" aria-live="polite"></div>

@@ -1,3 +1,9 @@
+## Unreleased
+
+- Save and compare explored paths in the browser and recheck links against a fresh map.
+- Filter targets, group API origins and switch between playback and a full path overview.
+- Inspect direct test references and opt into Git file markers and VS Code links.
+
 ## 0.1.0-dev.2
 
 - Generate a standalone offline map directly from the CLI or a global path installation.

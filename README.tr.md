@@ -1,5 +1,7 @@
 # DartAtlas kullanımı
 
+> Bugün anlamak için saatlerini harcadığın bir kod akışını, altı ay sonra birkaç saniyede hatırlayabilmek.
+
 DartAtlas, Dart ve Flutter projelerini tek bir çevrimdışı HTML haritasına dönüştürür. Geliştirme sürümünü kullanmak için Dart 3.11 veya üzeri bir Dart 3 sürümü ve güncel bir tarayıcı yeterli.
 
 ## Bir kez kur
@@ -38,3 +40,14 @@ Demoda `BookCubit.load` ara. **Akışlar → Keşfet** ile dalları incele. **He
 **EN / TR** geçişi sekmeyi, aramayı ve seçimi korur. Sayfa yenilendiği için devam eden keşif ve oynatma kapanır.
 
 Statik analiz çalışma sırasını veya olası bir değişikliğin sonucu bozacağını kesinleştiremez. Harita dosya yollarını, sınıfları ve API adreslerini içerebilir. Özel projelerin çıktısını yalnızca yetkili kişilerle paylaş.
+
+## Bir yolu saklamak
+
+**Akışlar → Keşfet** ile en az bir dal seç. **☆ Yolu kaydet** ile ad ve isteğe bağlı bir not ekle. **Kayıtlı yollar** üzerinden kaldığın yerden devam edebilir veya iki kaydı karşılaştırabilirsin. Kayıtlar tarayıcının yerel depolamasında proje adı ve HTML adresine göre ayrılır. Kaynak dosyalarına yazılmaz. Tarayıcı verileri silinirse kayıtlar da silinir. Yerel dosyalarda depolama desteği tarayıcıya bağlıdır. Demo için sabit bir yol kullan, örneğin `dartatlas --demo -o kitap.html`.
+
+Haritayı aynı konumda yeniden üretip sayfayı yenilediğinde her kayıt güncel tanımlar ve bağlantılarla karşılaştırılır. Eşleşme eksik veya belirsizse yalnızca doğrulanan bölümü açabilirsin. Doğrulama davranış değişikliklerini saptamaz. Hazır API turlarını ayrıca kaydetmeye gerek yok. Bunlar her taramada yeniden oluşur.
+
+**Hedef seç** içinde API, tek adım ve metot filtrelerini kullan. Alternatifleri karşılaştırarak ayrıldıkları adımı bul. Oynatıcıdaki **Tüm yol** tüm adımları sıralar. Doğrudan test bağlantıları test kapsamını ölçmez.
+
+- `dartatlas --git` tarama anında Git'te değişmiş, yeni veya hazırlık alanındaki dosyaları işaretler. İşaret dosya düzeyindedir.
+- `dartatlas --vscode` kaynak satırlarını VS Code ile açar. Yerel projenin tam yolu HTML içine yazılır. Bu dosyayı özel tut.

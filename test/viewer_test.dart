@@ -18,6 +18,31 @@ void main() {
   });
   tearDown(() => root.deleteSync(recursive: true));
 
+  test('Git is package-relative and editor paths are opt-in', () async {
+    Future<void> git(List<String> args) async {
+      final r = await Process.run('git', args, workingDirectory: root.path);
+      expect(r.exitCode, 0, reason: r.stderr.toString());
+    }
+
+    await git(['init', '-q']);
+    File(p.join(lib.path, 'a b.dart')).writeAsStringSync('void f() {}');
+    await git(['add', 'lib']);
+    File(p.join(lib.path, 'new.dart')).writeAsStringSync('void g() {}');
+    expect(await changedPaths(lib), unorderedEquals(['a b.dart', 'new.dart']));
+    final graph = await scan(root);
+    final plain = await renderMap(graph, 'store', 'tr');
+    expect(plain, isNot(contains(root.uri.toString())));
+    final html = await renderMap(
+      graph,
+      'store',
+      'tr',
+      editorRoot: root.uri.toString(),
+      changed: await changedPaths(root),
+    );
+    expect(html, contains(root.uri.toString()));
+    expect(html, contains('"changed":["lib/a b.dart","lib/new.dart"]'));
+  });
+
   test('closest package wins, including nested projects', () {
     expect(findRoot(lib)!.path, root.resolveSymbolicLinksSync());
     File(p.join(lib.path, 'pubspec.yaml')).writeAsStringSync('name: other');

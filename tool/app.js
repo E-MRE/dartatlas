@@ -2,12 +2,41 @@ const $=s=>document.querySelector(s);
 function readSnapshot(){
   const raw=JSON.parse($('#data').textContent);
   if(!raw.graph)return raw;
-  return {...dashboard(raw.graph,raw.traces,[],ui),project:raw.project};
+  return {...dashboard(raw.graph,raw.traces,[],ui),project:raw.project,changed:raw.changed,editorRoot:raw.editorRoot};
 }
 localizeViewer();
 const data=readSnapshot();
 const {nodes,edges,screens,flows,estimated,routeCount,fallback,project=ui('Proje','Project')}=data;
 const m=atlasModel(data);
+const changedFiles=new Set(data.changed);
+function changes(parent,id){
+  if(nodes[id]&&changedFiles.has(m.path(id)))parent.append(el('span',ui('Git · dosya değişti','Git · file changed'),'git'));
+}
+function editor(parent,id,line=nodes[id]?.line){
+  if(!data.editorRoot||!nodes[id]||!Number.isInteger(line))return;
+  const root=new URL(data.editorRoot),parts=m.path(id).split('/');
+  if(root.protocol!=='file:'||root.host||parts.some(p=>!p||p==='..'||p==='.'||p.includes('\\')))return;
+  const a=el('a',ui('VS Code’da aç ↗','Open in VS Code ↗'),'ide');
+  a.href='vscode://file'+root.pathname+parts.map(encodeURIComponent).join('/')+':'+line;
+  parent.append(a);
+}
+function relatedTests(ids,parent){
+  const hits=new Map();
+  for(const id of new Set(ids)){
+    for(const [from,,type,line] of m.incoming.get(id)||[]){
+      if(!m.path(from).startsWith('test/')||!['calls','creates','references'].includes(type))continue;
+      hits.set(from+'-'+line+'-'+id,{from,line,id});
+    }
+  }
+  const detail=el('details');
+  detail.append(el('summary',ui('Doğrudan test bağlantıları · ','Direct test links · ')+hits.size));
+  if(!hits.size)detail.append(el('p',ui('Taramada doğrudan bağlantı yok. Test kapsamı bilinmiyor.','None in this scan. Coverage is unknown.')));
+  list([...hits.values()],({from,line,id})=>{
+    detail.append(choice(from,loc(from,line)+' → '+name(id)));
+    editor(detail,from,line);
+  },detail);
+  parent.append(detail);
+}
 const tabs=[...document.querySelectorAll('nav button')];
 const tree=$('#tree'), viewport=$('#viewport'), side=$('aside'), input=$('input'), results=$('#results');
 const kinds={file:ui('Dosya','File'),class:ui('Sınıf','Class'),method:ui('Metot','Method'),field:ui('Alan','Field'),getter:ui('Okuyucu','Getter'),setter:ui('Yazıcı','Setter'),constructor:ui('Kurucu','Constructor'),function:ui('Fonksiyon','Function'),enum:'Enum',variable:ui('Değişken','Variable'),extension:ui('Uzantı','Extension'),mixin:'Mixin'};
@@ -184,6 +213,7 @@ function branch(item,key,ancestors,children){
   name(id).split(/(?<=\.)/).forEach((part,i)=>{if(i)title.append(el('wbr'));title.append(part)});
   face.append(el('span',caption,'badge'),title,el('small',root?$('#caption').textContent.split(' · ').at(-1):desc(item)));
   face.title=root?ui('Haritayı sığdır','Fit map'):typeof id==='string'?id:loc(id);
+  changes(face,id);
   card.append(face);
   if(!root&&!item.start&&!item.association)box.append(el('i',null,'arrow'));
   box.append(card);
@@ -342,6 +372,13 @@ function inspect(items){
   side.append(el('span',home?ui('Genel bakış','Overview'):kind(id),'tag'));
   if(home){
     side.append(el('h1',[ui('Proje özeti','Project overview'),ui('Ekranlar nasıl bağlı?','How are screens connected?'),ui('Kod nereye gider?','Where does the code lead?'),ui('Kimler kullanıyor?','Who uses this?')][view]));
+    if(data.changed){
+      const modified=m.files.filter(i=>changedFiles.has(m.path(i)));
+      const d=el('details');
+      d.append(el('summary',ui('Git · değişen dosyalar · ','Git · changed files · ')+modified.length));
+      list(modified,id=>d.append(choice(id,m.path(id))),d);
+      side.append(d);
+    }
     if(fileErrors.length)note(ui(fileErrors.length+' dosyada analiz hatası var. Sonuçlar eksik olabilir.','Files with analysis errors · '+fileErrors.length+'. Results may be incomplete.'));
     if(view===0){
       stats([[ui('dosya','files'),m.files.length],[ui('tanım','declarations'),nodes.length-m.files.length],[ui('ilişki','links'),edges.length]]);
@@ -366,6 +403,8 @@ function inspect(items){
     return;
   }
   side.append(el('h1',ui('Seçim ayrıntıları','Selection details')),el('div',typeof id==='string'?id:loc(id),'code'));
+  changes(side,id);editor(side,id);
+  if(view===2&&nodes[id])relatedTests([id],side);
   if(nodes[id]?.errors)note(ui('Dosya analiz hataları nedeniyle atlandı.','Skipped due to analysis errors.'));
   if(view===0){
     if(dependencies){

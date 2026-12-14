@@ -1,5 +1,7 @@
 # DartAtlas
 
+> Six months from now, retrace in seconds the code path you spent hours understanding today.
+
 Explore a Dart or Flutter package as a single offline HTML map. Find callers, compare possible paths and replay a code walkthrough without running the application. The viewer runs in a modern browser. It needs no server, Node.js or Floorplan.
 
 [Türkçe kullanım](README.tr.md) · [Sample bookshop](example/README.md) · [MIT license](LICENSE)
@@ -73,7 +75,11 @@ Select a symbol, then use **Akışlar**. **Keşfet** starts at that selection. C
 
 **Hedef seç** also works without starting a walk. It lists targets reachable from the current step. Preview a path, play it, or open it in the explorer. Breadth-first searches prefer direct code evidence, then references, then inferred bindings and screen associations. Within each tier shorter paths come first. At most three paths with distinct first branches are shown. This is a navigation aid, not a proof of execution order. A missing path can reflect incomplete static analysis.
 
-The walk stays in memory for the selected root. Changing root or reloading discards it. Prepared Flutter tours remain independently playable.
+Filter targets by API, direct neighbors or methods. Compare alternatives to see where they diverge. Select **Full path** in the player for a numbered overview. Direct test links identify source references only. They do not measure coverage.
+
+**Save path** stores an explored branch and optional note in browser local storage by project name and map location. Open **Saved paths** to compare two records, resume or replay. Unsaved walks reset on reload. Browser storage for local files varies and clearing it removes records. Keep the output location stable, including for the demo (`dartatlas --demo -o book.html`). Nothing is written to the analyzed source. Rebuild and reload to check the saved identities, signatures and edges. Only verified prefixes can reopen after a mismatch. Matching links cannot guarantee identical behavior.
+
+Use `--git` to mark scanned files with staged, unstaged or untracked changes at scan time. Use `--vscode` to enable local editor links. The latter embeds the absolute project path in the HTML. Keep that output private.
 
 ### Guided request paths
 

@@ -2,7 +2,7 @@
 export function dashboard(graph, traces, cards, ui = tr => tr) {
   const ids = new Map(graph.nodes.map((n,i) => [graph.indexed?i:n.id,i]));
   const nodes = graph.indexed ? graph.nodes.map(([name,kind,line,parent,file,path,errors])=>({
-    name,kind,line,parent:parent??undefined,file,path,errors:errors||undefined
+    name,kind,line,parent:parent??undefined,file,path:kind==='file'?path:undefined,...(kind!=='file'&&path?{signature:path}:{}),errors:errors||undefined
   })) : graph.nodes.map(n => ({
     name:n.name, kind:n.kind, errors:n.errors||undefined, line:n.line, parent:ids.get(n.parent),
     file:ids.get(n.file), path:n.kind==='file' ? n.file : undefined
