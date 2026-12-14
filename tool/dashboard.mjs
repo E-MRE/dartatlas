@@ -2,15 +2,18 @@
 export function dashboard(graph, traces, cards) {
   const ids = new Map(graph.nodes.map((n,i) => [n.id,i]));
   const nodes = graph.nodes.map(n => ({
-    name:n.name, kind:n.kind, line:n.line, parent:ids.get(n.parent),
+    name:n.name, kind:n.kind, errors:n.errors||undefined, line:n.line, parent:ids.get(n.parent),
     file:ids.get(n.file), path:n.kind==='file' ? n.file : undefined
   }));
   const edges = graph.edges.map(e => [ids.get(e.from),ids.get(e.to),e.kind,e.line]);
+  if(ids.size!==nodes.length || nodes.some(n=>n.file==null) || edges.some(([a,b])=>a==null||b==null))
+    throw Error('Missing or ambiguous graph identity');
   const hints = graph.flutterHints || [];
   const creations = Map.groupBy(hints.filter(h=>h.kind==='creation'), h=>nodes[ids.get(h.owner)]?.parent);
   const routes = hints.filter(h=>h.kind==='route');
-  const paths = new Map(routes.map(h=>[ids.get(h.type),h.value]));
+  const paths = Map.groupBy(routes,h=>ids.get(h.type));
   const flows = traces.map((t,i)=>{
+    if(!ids.has(t.entry)) throw Error('Trace entry missing from graph');
     const refs = new Set();
     function add(x) {
       if (!ids.has(x)) return;
@@ -25,40 +28,71 @@ export function dashboard(graph, traces, cards) {
       if (!h) continue;
       for (const key of ['owner','type','implementation','target','from','to','file']) add(h[key]);
     }
-    return {...cards[i],entry:ids.get(t.entry),refs:[...refs],
+    const defaults=t.bindings.map(b=>({
+      caller:ids.get(b.call.owner),abstract:ids.get(b.call.target),target:ids.get(b.target),
+      owner:ids.get(b.default.owner),line:b.default.line
+    })).filter(b=>[b.caller,b.abstract,b.target,b.owner].every(Number.isInteger));
+    return {defaults,constructed:t.constructors.length>0,summary:[t.verb,t.path].filter(Boolean).join(' '),...cards[i],entry:ids.get(t.entry),refs:[...refs],
       routes:t.ui.filter(h=>h.kind==='route').map(h=>ids.get(h.type))};
   });
+  const isPage=i=>nodes[i]?.kind==='class' && /(Page|Screen)$/.test(nodes[i].name);
+  const screens=[];
   function screen(route,page,title) {
-    const refs = new Set([route,page].filter(Number.isInteger));
-    const links = new Set();
-    // Follow the page's state, but avoid expanding arbitrary widget trees.
-    for (const h of creations.get(page)||[]) {
-      if (nodes[ids.get(h.owner)].name==='createState') if (ids.has(h.type)) refs.add(ids.get(h.type));
-    }
-    for (const id of [...refs]) {
-      if (id===route) continue;
+    screens.push({route,page:page??route,title,refs:[],links:[],entries:[],proofs:[]});
+  }
+  for(const [route,records] of paths){
+    const title=[...new Set(records.map(h=>h.value))].join(' · ');
+    if(route==null)continue;
+    const candidates=(creations.get(route)||[]).map(c=>ids.get(c.type)).filter(isPage);
+    // Ambiguous builders stay on the route declaration.
+    screen(route,new Set(candidates).size===1?candidates[0]:undefined,title);
+  }
+  const estimated=!screens.length;
+  if(estimated)nodes.forEach((n,i)=>{if(isPage(i))screen(null,i,n.name)});
+  const pages=new Map(screens.flatMap(s=>[s.page,s.route].filter(Number.isInteger).map(id=>[id,s])));
+  const children=Map.groupBy(nodes.keys(),id=>nodes[id].parent);
+  const out=Map.groupBy(edges,e=>e[0]);
+  for (const s of screens) {
+    const refs=new Set([s.route,s.page].filter(Number.isInteger));
+    const entries=new Set(), links=new Set();
+    const todo=new Map([[s.page,[]]]);
+    const folder=nodes[nodes[s.page].file].path.replace(/[^/]+$/,'');
+    // Only follow structural UI evidence. Never infer a screen solely from a shared folder.
+    for(const [id,chain] of todo){
+      refs.add(id);
       refs.add(nodes[id].file);
-      for (const h of creations.get(id)||[]) {
-        const target = ids.get(h.type);
-        if (paths.has(target)) links.add(paths.get(target));
-        refs.add(ids.get(h.owner));
+      for(const member of [id,...children.get(id)||[]]){
+        refs.add(member);
+        for(const edge of out.get(member)||[]){
+          const [,to,kind]=edge;
+          const target=nodes[to].kind==='constructor'?nodes[to].parent:to;
+          const next=[...chain,edge];
+          if(kind==='creates' && pages.has(target) && pages.get(target)!==s){
+            links.add(pages.get(target).page);
+            s.proofs.push({id:pages.get(target).page,chain:next,link:true});
+          }else if(kind==='with'||kind==='extends'||(kind==='creates' &&
+            (nodes[member].name==='createState' ||
+            (/View$/.test(nodes[target].name)&&nodes[nodes[target].file].path.startsWith(folder))))){
+            if(!todo.has(target)&&!pages.has(target))todo.set(target,next);
+          }else if(['calls','references'].includes(kind)){
+            refs.add(to);
+            const parent=nodes[to].parent;
+            if(parent!=null)refs.add(parent);
+            s.proofs.push({id:to,chain:next});
+          }
+        }
       }
     }
-    const related = flows.filter(f=>route!=null ? f.routes.includes(route) : f.refs.includes(page));
-    for (const f of related) {
-      refs.add(f.entry);
-      refs.add(nodes[f.entry].parent);
+    for(const f of flows){
+      if(s.route!=null ? f.routes.includes(s.route) : f.refs.includes(s.page)){
+        entries.add(f.entry);
+        refs.add(f.entry);
+        refs.add(nodes[f.entry].parent);
+      }
     }
-    return {title,page:page??route,refs:[...refs],links:[...links],entries:related.map(f=>f.entry)};
+    s.refs=[...refs];
+    s.entries=[...entries];
+    s.links=[...links];
   }
-  const screens = routes.map(h=>{
-    const route = ids.get(h.type);
-    if (route==null) return null;
-    const page = creations.get(route)?.find(c=>/(Page|Screen)$/.test(nodes[ids.get(c.type)]?.name));
-    return screen(route,ids.get(page?.type),h.value);
-  }).filter(Boolean);
-  if (!screens.length) nodes.forEach((n,i)=>{
-    if (n.kind==='class' && /(Page|Screen)$/.test(n.name)) screens.push(screen(null,i,n.name));
-  });
-  return {nodes,edges,flows,screens,estimated:!routes.length,fallback:!traces.length && cards[0]?.filename};
+  return {nodes,edges,flows,screens,estimated,routeCount:routes.length,fallback:!traces.length && cards[0]?.filename};
 }

@@ -1,154 +1,393 @@
-'use strict';
-const $ = selector=>document.querySelector(selector);
-const {nodes,edges,flows,screens,estimated,fallback} = JSON.parse($('#data').textContent);
-const tabs = [...document.querySelectorAll('nav button')];
-const kinds = {file:'Dosya',class:'Sınıf',method:'Metot',field:'Alan',getter:'Okuyucu',setter:'Yazıcı',
-  constructor:'Kurucu',function:'Fonksiyon',enum:'Numaralandırma',variable:'Değişken',extension:'Uzantı',mixin:'Mixin'};
-const relations = {calls:'Çağırıyor',creates:'Oluşturuyor',reads:'Okuyor',writes:'Yazıyor',
-  imports:'İçe aktarıyor',extends:'Kalıtım alıyor',implements:'Uyguluyor',with:'Kullanıyor'};
-const children = Map.groupBy(nodes.keys(),i=>nodes[i].parent);
-const incoming = Map.groupBy(edges,e=>e[1]);
-const outgoing = Map.groupBy(edges,e=>e[0]);
-const files = nodes.map((n,i)=>i).filter(i=>nodes[i].kind==='file');
-const modules = Map.groupBy(files,i=>nodes[i].path.split('/').slice(0,-1).slice(0,2).join('/'));
-const locationOf = (i,line=nodes[i].line)=>nodes[nodes[i].file].path+' · '+line;
-function label(i) {
-  const n=nodes[i], p=nodes[n.parent];
-  return (p && p.kind!=='file' ? p.name+'.' : '')+n.name+(['method','function'].includes(n.kind)?'()':'');
+const $=s=>document.querySelector(s);
+const data=JSON.parse($('#data').textContent);
+const {nodes,edges,screens,flows,estimated,routeCount,fallback,project='Proje'}=data;
+const m=atlasModel(data);
+const tabs=[...document.querySelectorAll('nav button')];
+const tree=$('#tree'), viewport=$('#viewport'), side=$('aside'), input=$('input'), results=$('#results');
+const kinds={file:'Dosya',class:'Sınıf',method:'Metot',field:'Alan',getter:'Okuyucu',setter:'Yazıcı',constructor:'Kurucu',function:'Fonksiyon',enum:'Enum',variable:'Değişken',extension:'Uzantı',mixin:'Mixin'};
+const verbs={calls:'Çağrı',references:'Metot referansı',creates:'Oluşturma',reads:'Okuma',writes:'Yazma',imports:'İçe aktarma',extends:'Kalıtım',implements:'Arayüz',with:'Mixin',default:'Varsayılan uygulama'};
+const fmt=n=>n.toLocaleString('tr-TR');
+const kind=id=>typeof id==='string'?'Klasör':kinds[nodes[id].kind]||nodes[id].kind;
+const loc=(i,line=nodes[i].line)=>m.path(i)+' · '+line;
+const name=id=>id===null?project:m.label(id);
+const historyStack=[];
+let selected=null,view=0,reverse,zoom=1,dependencies=false;
+const offsets=new Map(), expanded=new Set();
+const fileErrors=m.files.filter(i=>nodes[i].errors);
+const starts=[...nodes.keys()].filter(i=>['method','function'].includes(nodes[i].kind)&&!m.path(i).startsWith('test/'));
+const active=starts.filter(i=>m.outgoing.get(i)?.some(e=>['calls','creates','references'].includes(e[2])));
+const entries=active.filter(i=>nodes[i].name==='main'&&nodes[i].kind==='function');
+const frequent=starts.filter(i=>m.incoming.has(i)).sort((a,b)=>m.incoming.get(b).length-m.incoming.get(a).length);
+$('#project').textContent=project;
+document.title=project+' · DartAtlas';
+function el(tag,text,cls){
+  const e=document.createElement(tag);
+  if(text!=null)e.textContent=text;
+  if(cls)e.className=cls;
+  return e;
 }
-const searchText = nodes.map((n,i)=>(label(i)+' '+locationOf(i)).toLowerCase());
-// Route and API searches also lead to selectable declarations.
-for (const f of flows) searchText[f.entry]+=' '+f.summary.toLowerCase();
-for (const s of screens) searchText[s.page]+=' '+s.title.toLowerCase();
-let view=0, selected=null, query='', selectedQuery=null;
-function el(tag,text) {
-  const element=document.createElement(tag);
-  if (text!=null) element.textContent=text;
-  return element;
+function btn(text,fn,cls){
+  const b=el('button',text,cls);b.onclick=fn;return b;
 }
-function button(text,action) {
-  const b=el('button',text);
-  b.onclick=action;
+function choice(id,description){
+  const b=btn(name(id),()=>select(id));
+  if(description)b.append(el('small',description));
   return b;
 }
-function select(id) {
-  selected=id;
-  selectedQuery=id==null ? null : query;
-  render();
-  window.scrollTo(0,0);
+function select(id,record=true){
+  if(record && id!==selected)historyStack.push(selected);
+  selected=id;results.replaceChildren();refresh();
 }
-function pick(i) {
-  const b=button(label(i),()=>select(i));
-  b.title=locationOf(i);
-  return b;
-}
-function symbol(i,caption,line) {
-  const b=button('',()=>select(i));
-  b.append(el('em',caption||kinds[nodes[i].kind]),el('b',label(i)),el('small',locationOf(i,line)));
-  return b;
-}
-function list(title,note,items,build,empty='Bu görünümde eşleşme bulunamadı.') {
-  $('h1').textContent=title;
-  $('#note').textContent=items.length ? items.length+' sonuç · '+note : empty;
-  let offset=0;
-  function more() {
-    for (const item of items.slice(offset,offset+48)) $('main').append(build(item));
-    offset+=48;
-    $('#more').hidden=offset>=items.length;
+function refresh(){
+  offsets.clear();expanded.clear();
+  const toggle=$('#dependencies');
+  toggle.hidden=view!==0||!(typeof selected==='string'||nodes[selected]?.kind==='file');
+  if(toggle.hidden)dependencies=false;
+  toggle.setAttribute('aria-pressed',dependencies);
+  toggle.textContent=dependencies?'Yapıya dön':'Bağımlılıkları göster';
+  reverse=view===3&&selected!==null?m.impact(selected):null;
+  if(reverse && reverse.size<=7 && viewport.clientWidth>850){
+    reverse.get(selected).forEach((x,i)=>{if(reverse.get(x.id)?.length)expanded.add('r-'+i)});
   }
-  $('#more').onclick=more;
-  more();
-}
-function showMap(file,title) {
-  const frame=el('iframe');
-  frame.title=title;
-  frame.src=file;
-  $('section').replaceChildren(button('← Listeye dön',render),frame);
-  $('main').replaceChildren();
-  $('#more').hidden=true;
-  $('h1').textContent=title;
-  $('#note').textContent='';
-  window.scrollTo(0,0);
-}
-function architecture(matches,filter) {
-  if (selected!=null && !filter) {
-    const members=children.get(selected)||[];
-    if (members.length) return list(label(selected),'Tanımlar ve üyeler',members,i=>symbol(i));
-    return list(label(selected),'Doğrudan bağlantılar',outgoing.get(selected)||[],
-      ([,to,kind,line])=>symbol(to,relations[kind]+' · satır '+line), 'Doğrudan bağlantı bulunamadı.');
-  }
-  if (query) return list('Arama sonuçları','Dosyalar ve tanımlar',matches,i=>symbol(i));
-  list('Proje yapısı',files.length+' dosya · '+(nodes.length-files.length)+' tanım',[...modules],([folder,ids])=>{
-    const b=button('',()=>search(folder+'/'));
-    b.append(el('em',ids.length+' dosya'),el('b',folder));
-    return b;
-  });
-  if (fallback) $('section').append(button('Dosya haritasını aç',()=>showMap(fallback,'Dosya haritası')));
-}
-function impact(filter) {
-  if (selected==null) {
-    $('h1').textContent='Etki analizi';
-    $('#note').textContent='Olası etkileri görmek için aramadan veya Mimari sekmesinden bir tanım seç.';
-    return;
-  }
-  const queue=[selected];
-  for (const id of queue) queue.push(...(children.get(id)||[]));
-  const depth=new Map(queue.map(i=>[i,0])), hits=[];
-  for (const id of queue) {
-    for (const [from,,kind,line] of incoming.get(id)||[]) {
-      if (depth.has(from)) continue;
-      depth.set(from,depth.get(id)+1);
-      queue.push(from);
-      if (searchText[from].includes(filter)) hits.push({from,kind,line,id});
+  tabs.forEach((b,i)=>b.setAttribute('aria-pressed',i===view));
+  $('#back').disabled=!historyStack.length;
+  const crumbs=$('#crumbs');crumbs.replaceChildren();
+  const trail=[null];
+  if(selected!==null){
+    const f=typeof selected==='string'?selected:m.path(selected);
+    const parts=f.split('/');
+    if(typeof selected==='number')parts.pop();
+    parts.forEach((_,i)=>trail.push(parts.slice(0,i+1).join('/')));
+    if(typeof selected==='number'){
+      const chain=[];
+      for(let i=selected;i!=null;i=nodes[i].parent)chain.unshift(i);
+      trail.push(...chain);
     }
   }
-  list('Olası etkiler','Seçim ve üyelerine gelen bağlantılar · Her tanım için en kısa yol',hits,
-    ({from,kind,line,id})=>symbol(from,depth.get(from)+'. adım · '+relations[kind]+' → '+label(id),line),
-    'Bu kapsamda olası etki bulunamadı.');
-}
-function render() {
-  tabs.forEach((b,i)=>b.setAttribute('aria-pressed',i===view));
-  for (const target of ['#selection','#matches','main','section']) $(target).replaceChildren();
-  $('#more').hidden=true;
-  if (selected!=null) $('#selection').append(el('b',label(selected)),locationOf(selected),
-    button('Seçimi kaldır',()=>select(null)));
-  const matches=[];
-  if (query) {
-    const exact=[];
-    searchText.forEach((text,i)=>{
-      if (text.includes(query)) (nodes[i].name.toLowerCase()===query ? exact : matches).push(i);
-    });
-    matches.unshift(...exact);
-    if (view!==0 && query!==selectedQuery) for (const i of matches.filter(i=>i!==selected).slice(0,8)) $('#matches').append(pick(i));
+  for(const id of trail){
+    if(id!==null)crumbs.append(' / ');
+    crumbs.append(choice(id));
   }
-  // A query which found the selection must not hide its related declarations.
-  const filter=query===selectedQuery ? '' : query;
-  const related=(item,text)=>(selected==null || item.refs.includes(selected)) &&
-    (!filter || text.toLowerCase().includes(filter) || item.refs.some(i=>searchText[i]?.includes(filter)));
-  if (view===0) return architecture(matches,filter);
-  if (view===1) return list('Ekranlar',estimated?'Adı Page veya Screen ile biten sınıflar':'Rotalar ve kodda oluşturulan olası hedefler',
-    screens.filter(s=>related(s,s.title)),s=>{
-      const a=el('article');
-      a.append(el('b',s.title),pick(s.page));
-      for (const id of s.entries) a.append(pick(id));
-      if (s.links.length) a.append(el('p','→ '+s.links.join(', ')));
-      return a;
-    },'Bu kapsamda bağlantılı ekran bulunamadı.');
-  if (view===2) return list('Akışlar','Statik analiz · Çalışma anında farklı olabilir',
-    flows.filter(f=>related(f,f.title+' '+f.search+' '+f.summary)),f=>{
-      const a=el('article');
-      a.append(el('b',f.title),el('p',f.summary.replace(' Statik analiz, çalışma anında farklı olabilir.','')),
-        button('Haritayı aç',()=>showMap(f.filename,f.title)),button('Metodu seç',()=>select(f.entry)));
-      return a;
-    },'Bu kapsamda desteklenen bir ekran–API akışı bulunamadı.');
-  impact(filter);
+  crumbs.scrollLeft=crumbs.scrollWidth;
+  render(true);
+  side.scrollTop=0;
 }
-function search(value) {
-  $('input').value=value;
-  query=value.trim().toLowerCase();
-  if (query!==selectedQuery) selectedQuery=null;
-  render();
+function suggestions(){
+  results.replaceChildren();
+  if(!input.value.trim())return;
+  const ids=m.search(input.value).filter(i=>i!==selected);
+  if(!ids.length)results.append(el('p','Başka eşleşme yok.'));
+  let offset=0;
+  function more(){
+    results.querySelector('.more')?.remove();
+    for(const i of ids.slice(offset,offset+30))results.append(choice(i,kind(i)+' · '+loc(i)));
+    offset+=30;
+    if(offset<ids.length)results.append(btn('Daha fazla göster',more,'more'));
+  }
+  more();
 }
-$('input').oninput=e=>search(e.target.value);
-tabs.forEach((b,i)=>b.onclick=()=>{view=i;render()});
-render();
+input.oninput=suggestions;
+input.onfocus=suggestions;
+$('#finder').onkeydown=e=>{
+  const list=[input,...results.querySelectorAll('button')],i=list.indexOf(e.target);
+  if(e.key==='Escape'){input.focus();results.replaceChildren()}
+  if(e.key==='Enter'&&i===0)list[1]?.click();
+  if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();list[i+(e.key==='ArrowDown'?1:-1)]?.focus()}
+};
+document.addEventListener('pointerdown',e=>{if(!$('#finder').contains(e.target))results.replaceChildren()});
+$('#finder').onfocusout=e=>{if(!$('#finder').contains(e.relatedTarget))results.replaceChildren()};
+tabs.forEach((t,i)=>t.onclick=()=>{view=i;refresh()});
+$('#dependencies').onclick=()=>{dependencies=!dependencies;refresh()};
+$('#back').onclick=()=>select(historyStack.pop(),false);
+$('#reset').onclick=()=>{historyStack.length=0;view=0;input.value='';select(null,false)};
+
+function relations(id){
+  if(view===0){
+    if(dependencies)return m.dependencies(id);
+    if(id!==null){
+      const members=m.members(id);
+      if(members.length||typeof id==='string')return members.map(id=>({id}));
+      return (m.outgoing.get(id)||[]).map(e=>({id:e[1],evidence:[e],leaf:true}));
+    }
+    // Flatten lib at the top, keeping full paths for selection and breadcrumbs.
+    return m.members('').flatMap(x=>x==='lib'?m.members(x):[x]).map(id=>({id}));
+  }
+  if(view===1)return m.pages(id);
+  if(id===null){
+    const ids=view===2?[...new Set([...entries,...flows.map(f=>f.entry),...active])]:frequent;
+    return ids.map(id=>({id,start:true}));
+  }
+  if(view===2)return m.neighbors(id).map(item=>({...item,binding:m.inferred(id,item.id)}));
+  return reverse?.get(id)||[];
+}
+function desc(item){
+  const {id,evidence,route,start}=item;
+  if(item.dependency)return fmt(evidence.length)+' içe aktarma';
+  if(item.inferred)return 'Kurucu · satır '+evidence[0][3];
+  if(route)return route===name(id)?'Sınıf adına göre':route;
+  if(evidence?.length){
+    const types=[...new Set(evidence.map(e=>verbs[e[2]]))].join(' · ');
+    return types+' · '+(evidence.length===1?'satır '+evidence[0][3]:evidence.length+' bağlantı');
+  }
+  if(start)return view===3?m.incoming.get(id).length+' gelen bağlantı':m.path(id).split('/').pop();
+  if(typeof id==='string')return fmt(m.contents.get(id).length)+' dosya';
+  const count=m.members(id).length;
+  return count?count+' tanım':nodes[id].errors?'Analiz hatası':'Satır '+nodes[id].line;
+}
+function empty(){
+  return [dependencies?'Kapsam dışındaki bir proje dosyasına aktarım yok.':'Alt tanım veya doğrudan bağlantı yok.',
+    screens.length?'Bu seçimle ilişkili ekran veya olası hedef saptanamadı.':'Rota veya Page / Screen sınıfı bulunamadı.',
+    'Proje içinde çözümlenmiş çağrı, kurucu veya metot referansı bulunamadı.',
+    'Gelen bağlantı bulunamadı. Dinamik kullanımlar gözden kaçabilir.'][view];
+}
+function branch(item,key,ancestors,children){
+  const root=key==='r',id=item.id,cycle=ancestors.has(id);
+  const box=el('div',null,item.inferred?'branch inferred':'branch');
+  const cls=typeof id==='number'?(m.path(id).startsWith('test/')?'test':nodes[id].kind):'folder';
+  const card=el('div',null,'node '+(root?'root':cls));
+  const face=btn('',()=>root?fit():select(id));
+  const caption=cls==='test'?'Test · '+kind(id):item.inferred?'Olası varsayılan':root?(id===null?'Proje':kind(id)):cycle?'Döngü':item.association?'İlgili ekran':item.link?'Olası hedef':kind(id);
+  const title=el('b');
+  name(id).split(/(?<=\.)/).forEach((part,i)=>{if(i)title.append(el('wbr'));title.append(part)});
+  face.append(el('span',caption,'badge'),title,el('small',root?$('#caption').textContent.split(' · ').at(-1):desc(item)));
+  face.title=root?'Haritayı sığdır':typeof id==='string'?id:loc(id);
+  card.append(face);
+  if(!root&&!item.start&&!item.association)box.append(el('i',null,'arrow'));
+  box.append(card);
+  if(!root&&!cycle&&!item.start){
+    const binding=item.binding;
+    const implicit=item.evidence?.every(e=>e[2]==='creates')&&nodes[id]?.kind==='class';
+    const available=view===3?reverse?.get(id)?.length:view===0?(dependencies?m.dependencies(id).length:m.members(id).length):
+      view===1?screens.find(s=>s.page===id)?.links.length:
+      !implicit && (binding || m.neighbors(id).length);
+    if(available){
+      const open=expanded.has(key);
+      const toggle=btn(open?'−':'+',()=>{
+        if(open)expanded.delete(key);else expanded.add(key);
+        render(false,key);
+      },'expand');
+      toggle.setAttribute('aria-label',name(id)+(open?' dalını kapat':' dalını aç'));
+      toggle.setAttribute('aria-expanded',open);
+      card.append(toggle);
+      if(open){
+        children=relations(id);
+        if(binding)children.unshift({id:binding.target,inferred:true,
+          evidence:[[binding.owner,binding.target,'default',binding.line]]});
+      }
+    }
+  }
+  card.dataset.key=key;
+  if(children){
+    if(!children.length){box.append(el('div',empty(),'empty'));return box}
+    const group=el('div',null,'children');
+    const offset=offsets.get(key)||0, size=6;
+    const next=new Set([...ancestors,id]);
+    children.slice(offset,offset+size).forEach((child,i)=>{
+      group.append(branch(child,key+'-'+(offset+i),next));
+    });
+    if(children.length>size){
+      const pager=el('div',null,'pager');
+      for(const delta of [-size,size]){
+        const b=btn(delta<0?'‹':'›',()=>{offsets.set(key,offset+delta);render(false,key)});
+        b.disabled=offset+delta<0||offset+delta>=children.length;
+        b.setAttribute('aria-label',delta<0?'Önceki grup':'Sonraki grup');
+        if(delta>0)pager.append((offset+1)+'–'+Math.min(offset+size,children.length)+' / '+fmt(children.length));
+        pager.append(b);
+      }
+      group.append(pager);
+    }
+    box.append(group);
+  }
+  return box;
+}
+function render(reset,key){
+  const items=relations(selected);
+  const home=selected===null;
+  const captions=home?['Proje yapısı','Ekran dizini','İşleme başlamak için bir metot seç','Bir tanım seç · Gelen bağlantı sayısına göre']:
+    ['Alt tanımlar','Ekran ilişkileri','İleri yönde statik ilişkiler','Geriye doğru olası etkiler'];
+  if(dependencies)captions[0]='Proje içi bağımlılıklar';
+  if(items[0]?.leaf)captions[0]='Doğrudan kod bağlantıları';
+  const counts=reverse?items.length+' doğrudan, '+(reverse.size-1-items.length)+' dolaylı':fmt(items.length)+' '+(home?['öğe','ekran','başlangıç','tanım'][view]:['öğe','ekran','hedef','tanım'][view]);
+  $('#caption').textContent=captions[view]+' · '+counts;
+  $('#legend').textContent=['İçerir','Kesikli çizgi · Olası ilişki','Çağrı, kurucu veya referans','Oklar bağımlılığı gösterir'][view];
+  if(dependencies||items[0]?.leaf)$('#legend').textContent='Oklar kod bağımlılığını gösterir';
+  tree.className=reverse?'reverse':view===1?'possible':'';
+  tree.replaceChildren(branch({id:selected},'r',new Set(),items));
+  if(reset){
+    inspect(items);
+    fit();
+  }else{
+    const node=tree.querySelector('[data-key="'+key+'"]');
+    const target=node?.parentElement.querySelector('.children .node')||node;
+    target?.scrollIntoView({block:'nearest',inline:'nearest'});
+    node?.querySelector('.expand')?.focus({preventScroll:true});
+  }
+}
+function scale(value){
+  zoom=Math.max(.45,Math.min(1.6,value));tree.style.zoom=zoom;
+}
+function fit(){
+  scale(1);
+  scale(Math.min(1,Math.max(.58,Math.min(viewport.clientWidth/tree.scrollWidth,viewport.clientHeight/tree.scrollHeight))));
+  viewport.scrollTo(0,Math.max(0,(viewport.scrollHeight-viewport.clientHeight)/2));
+}
+$('#fit').onclick=fit;
+$('#minus').onclick=()=>scale(zoom-.1);
+$('#plus').onclick=()=>scale(zoom+.1);
+let drag;
+viewport.onpointerdown=e=>{
+  if(e.target.closest('button')||e.pointerType!=='mouse'||e.button!==0)return;
+  viewport.setPointerCapture(e.pointerId);viewport.classList.add('drag');
+  drag=[e.clientX+viewport.scrollLeft,e.clientY+viewport.scrollTop];
+};
+viewport.onpointermove=e=>{if(drag)viewport.scrollTo(drag[0]-e.clientX,drag[1]-e.clientY)};
+viewport.onlostpointercapture=()=>{drag=null;viewport.classList.remove('drag')};
+function section(text){side.append(el('h2',text))}
+function note(text){side.append(el('p',text))}
+function stats(pairs){
+  const row=el('div',null,'row');
+  for(const [label,n] of pairs){
+    const cell=el('div',null,'stat');cell.append(el('b',fmt(n)),el('small',label));row.append(cell);
+  }
+  side.append(row);
+}
+function sites(parent,edges){
+  list(edges,([from,to,k,line])=>{
+    const b=view===3&&to===selected?btn(verbs[k],()=>select(from)):choice(from,verbs[k]+' → '+name(to));
+    b.append(el('small',loc(from,line),'code'));
+    parent.append(b);
+  },parent);
+}
+function list(items,draw,parent=side){
+  let offset=0;
+  function add(){
+    for(const item of items.slice(offset,offset+12))draw(item);
+    offset+=12;
+    if(items.length>offset){
+      const more=btn('Devamını göster ('+fmt(items.length-offset)+')',()=>{more.remove();add()});
+      parent.append(more);
+    }
+  }
+  add();
+}
+function details(title,evidence,open=false){
+  const d=el('details');d.append(el('summary',title));d.open=open;
+  d.ontoggle=()=>{if(d.open&&d.children.length===1)sites(d,evidence)};
+  side.append(d);
+}
+function external(filename){
+  if(!/^map-\d+\.html$/.test(filename))return;
+  const link=el('a','Floorplan’da aç ↗');
+  link.href=filename;link.target='_blank';link.rel='noopener noreferrer';side.append(link);
+}
+function imports(id){
+  const files=id===null?m.files:typeof id==='string'?m.contents.get(id):[id];
+  const groups=new Map(), own=new Set(files);
+  for(const file of files){
+    for(const e of m.outgoing.get(file)||[]){
+      if(e[2]!=='imports')continue;
+      const path=m.path(e[1]), source=m.path(file);
+      const folder=p=>p.split('/').slice(0,p.startsWith('lib/')?2:1).join('/');
+      if(id===null&&folder(path)===folder(source)||id!==null&&own.has(e[1]))continue;
+
+      const key=id===null?folder(source)+' → '+folder(path):path;
+      if(!groups.has(key))groups.set(key,{key,sites:[]});
+      groups.get(key).sites.push(e);
+    }
+  }
+  section(id===null?'Klasörler arası bağımlılıklar':'Dışarıdan alınan proje dosyaları');
+  if(!groups.size)note('Bu kapsamda proje içi aktarım bulunamadı.');
+  list([...groups.values()].sort((a,b)=>b.sites.length-a.sites.length),g=>{
+    if(id===null)details(g.key+' · '+fmt(g.sites.length),g.sites);
+    else side.append(choice(g.sites[0][1],g.key+' · '+g.sites.length+' aktarım'));
+  });
+}
+function inspect(items){
+  side.replaceChildren();
+  const id=selected,home=id===null;
+  side.append(el('span',home?'Genel bakış':kind(id),'tag'));
+  if(home){
+    side.append(el('h1',['Proje özeti','Ekranlar nasıl bağlı?','Kod nereye gider?','Kimler kullanıyor?'][view]));
+    if(fileErrors.length)note(fileErrors.length+' dosyada analiz hatası var. Sonuçlar eksik olabilir.');
+    if(view===0){
+      stats([['dosya',m.files.length],['tanım',nodes.length-m.files.length],['ilişki',edges.length]]);
+      note('Bir düğüme tıklayarak odağı değiştir. + ile dalı aynı haritada aç. Boş alanı sürükleyerek gezin.');
+      if(fallback)external(fallback);
+      imports(null);
+    }else if(view===1){
+      stats([['rota kaydı',routeCount],['ekran',screens.length],['olası geçiş',screens.reduce((n,s)=>n+s.links.length,0)]]);
+      note(estimated?'Ekran adayları Page ve Screen son eklerine göre bulundu.':'Rotalar sınıfa göre gruplandı. Çözülemeyen sayfalarda rota tanımı gösterilir.');
+      note('Hedef oluşturulması gezinme kanıtı değildir. + ile olası hedefleri incele.');
+      list(screens,s=>side.append(choice(s.page,s.title+' · '+s.links.length+' olası hedef')));
+    }else if(view===2){
+      note('Bir metot seç. Dallar proje içindeki olası çağrıları, kurucuları ve metot referanslarını gösterir. Çalışma sırası bilinmiyor.');
+      section('API adayları · '+flows.length);
+      if(!flows.length)note('Desteklenen Flutter istek kalıbı bulunamadı. Genel çağrı haritası kullanılabilir.');
+      list(flows,f=>side.append(choice(f.entry,f.summary)));
+    }else{
+      note('Aramadan bir dosya, sınıf veya metot seç. Her tüketici en kısa yolda bir kez görünür. Bir bağlantı kodun bozulacağı anlamına gelmez.');
+      section('Gelen bağlantısı olan tanımlar');
+      list(frequent,i=>side.append(choice(i,loc(i))));
+    }
+    return;
+  }
+  side.append(el('h1','Seçim ayrıntıları'),el('div',typeof id==='string'?id:loc(id),'code'));
+  if(nodes[id]?.errors)note('Dosya analiz hataları nedeniyle atlandı.');
+  if(view===0){
+    if(dependencies){
+      section('İçe aktarılan dosyalar');
+      note('Bağlantı sayıları, seçimin dışındaki dosyalara yapılan içe aktarmaları gösterir.');
+      list(items,x=>details(name(x.id)+' · '+fmt(x.evidence.length),x.evidence));
+      return;
+    }
+    const direct=m.neighbors(id);
+    stats([['alt tanım',m.members(id).length],['ileri hedef',direct.length]]);
+    if(typeof id==='string'||nodes[id].kind==='file')imports(id);
+    else{
+      const out=m.outgoing.get(id)||[];
+      section('Doğrudan kod bağlantıları · '+out.length);
+      if(!out.length)note('Bu tanımda doğrudan bağlantı bulunamadı. Akışlar sekmesi üyeleri de kapsar.');
+      list(out,([,to,k,l])=>side.append(choice(to,verbs[k]+' · satır '+l)));
+    }
+    return;
+  }
+  if(view===1){
+    const origin=screens.find(s=>s.page===id||s.route===id);
+    if(origin){
+      section('Gelen olası geçişler');
+      const from=screens.filter(s=>s.links.includes(origin.page));
+      if(!from.length)note('Gelen geçiş saptanamadı.');
+      for(const s of from)side.append(choice(s.page,s.title));
+    }
+    note('Rota, durum sınıfı ve görünüm ilişkilerinden çıkarım yapılır. Hedefin oluşturulması geçişi garanti etmez.');
+  }
+  if(view===2){
+    note('Çağrı sırası belirlenemez. Metot referansı, fonksiyonun başka bir yere verildiğini gösterir.');
+    for(const f of flows.filter(f=>f.entry===id||nodes[f.entry].parent===id)){
+      section('Olası API isteği');
+      note(f.summary);
+      if(!f.constructed)note('Kurucu seçimi doğrulanamadı.');
+      for(const b of f.defaults){
+        details('Varsayılan · '+name(b.target),[[b.owner,b.target,'default',b.line]]);
+      }
+      external(f.filename);
+    }
+  }
+  if(view===3){
+    const all=[...reverse.keys()].slice(1);
+    stats([['doğrudan',items.length],['dolaylı',all.length-items.length],['test tanımı',all.filter(i=>m.path(i).startsWith('test/')).length]]);
+    note((nodes[id]?.kind==='file'?'Dosyada içe aktarmalar izlenir. ':'')+'Her tanım için en kısa yol gösterilir. Dinamik çağrılar eksik olabilir.');
+  }
+  section('Bağlantı dayanakları');
+  if(!items.length)note(empty());
+  list(items,({id:other,evidence,route})=>{
+    side.append(choice(other,route));
+    if(evidence?.length)details(view===1?'İlişki yolu':evidence.length+' kaynak konumu',evidence,items.length<=3);
+    else note('Sayfa veya rota ile ilişkilendirildi. Doğrudan çağrı yolu bulunamadı.');
+  });
+  if(view===3&&reverse.size>items.length+1){
+    section('Dolaylı etkiler');
+    list([...reverse.values()].slice(1).flat(),x=>details(name(x.id)+' → '+name(x.evidence[0][1]),x.evidence));
+  }
+}
+refresh();

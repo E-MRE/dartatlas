@@ -226,7 +226,10 @@ class _Visitor extends RecursiveAstVisitor<void> {
   @override
   void visitMethodInvocation(MethodInvocation n) {
     if (g.flutter) invocation(n);
-    edge(n, 'calls', g.id(n.methodName.element));
+    final target = n.methodName.element;
+    if (target is ExecutableElement && target is! PropertyAccessorElement) {
+      edge(n.methodName, 'calls', g.id(target));
+    }
     super.visitMethodInvocation(n);
   }
 
@@ -242,6 +245,26 @@ class _Visitor extends RecursiveAstVisitor<void> {
     super.visitInstanceCreationExpression(n);
   }
 
+  @override
+  void visitBinaryExpression(BinaryExpression n) {
+    edge(n, 'calls', g.id(n.element));
+    super.visitBinaryExpression(n);
+  }
+
+  @override
+  void visitSuperConstructorInvocation(SuperConstructorInvocation n) {
+    edge(n, 'calls', g.id(n.element));
+    super.visitSuperConstructorInvocation(n);
+  }
+
+  @override
+  void visitRedirectingConstructorInvocation(
+    RedirectingConstructorInvocation n,
+  ) {
+    edge(n, 'calls', g.id(n.element));
+    super.visitRedirectingConstructorInvocation(n);
+  }
+
   void access(AstNode n, Element? e) {
     if (e is PropertyAccessorElement)
       edge(
@@ -255,6 +278,16 @@ class _Visitor extends RecursiveAstVisitor<void> {
   void visitSimpleIdentifier(SimpleIdentifier n) {
     AstNode target = n;
     final parent = n.parent;
+    // Preserve callback dependencies without claiming that the callback ran.
+    if ((n.element is MethodElement ||
+            n.element is TopLevelFunctionElement ||
+            n.element is LocalFunctionElement) &&
+        !n.inDeclarationContext() &&
+        !(parent is MethodInvocation && parent.methodName == n) &&
+        parent is! CommentReference &&
+        parent is! Combinator) {
+      edge(n, 'references', g.id(n.element));
+    }
     if (parent is PropertyAccess && parent.propertyName == n ||
         parent is PrefixedIdentifier && parent.identifier == n)
       target = parent!;
@@ -287,6 +320,11 @@ List<Row> impact(Row graph, String target) {
   if (!nodes.containsKey(target)) {
     final hits = nodes.values.where((n) {
       final parent = nodes[n['parent']];
+      if (n['kind'] == 'constructor') {
+        return "${n['name']}()" == target ||
+            (n['name'] != parent?['name'] && n['name'] == target) ||
+            "${parent?['name']}.${n['name']}" == target;
+      }
       return n['name'] == target ||
           (parent != null && "${parent['name']}.${n['name']}" == target);
     }).toList();
@@ -303,6 +341,17 @@ List<Row> impact(Row graph, String target) {
   }
   final queue = [target];
   final seen = {target};
+  final children = <String, List<String>>{};
+  for (final n in nodes.values) {
+    final parent = n['parent'];
+    if (parent is String && nodes[parent]?['kind'] != 'file')
+      (children[parent] ??= []).add(n['id']);
+  }
+  for (var i = 0; i < queue.length; i++) {
+    for (final child in children[queue[i]] ?? const <String>[]) {
+      if (seen.add(child)) queue.add(child);
+    }
+  }
   final result = <Row>[];
   for (var i = 0; i < queue.length; i++) {
     final current = queue[i];

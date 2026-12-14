@@ -19,29 +19,37 @@ Scan traverses lib, bin and test. Use `--no-tests` to skip test. Diagnostics go 
 
 The `dart_atlas/1` snapshot has nodes and directed edges. File IDs are relative paths. Declaration IDs combine the file path, declaration offset and element kind. They are valid for one snapshot and can change when the source moves. A parent ID encodes containment. Edges point from a consumer to its dependency, with the source line on the consumer side.
 
-Impact walks incoming edges and returns each reachable consumer once with the edge toward the requested target. Names must be unique. Use an exact ID when a name is ambiguous. File impact follows imports. Member impact follows captured static references. A missing edge does not imply safety. Dynamic dispatch, providers, generated routes, exports, test coverage and runtime configuration require additional analysis. Local declarations are metadata on the containing declaration.
+Impact walks incoming edges and returns each reachable consumer once with the edge toward the requested target. Names must be unique. Use an exact ID when a name is ambiguous. File impact follows imports. Class impact includes the class and its members. Use `Cart` for a class, `Cart()` for its unnamed constructor. A callback tear-off creates a `references` edge, distinct from a `calls` edge. Local functions have their own declaration and call targets. A missing edge does not imply safety. Dynamic dispatch, providers, generated routes, exports, test coverage and runtime configuration require additional analysis. Local variables are metadata on the containing declaration.
 
 The low-level `floorplan` command exports files, symbols and imports for a custom architecture.json. The optional adapter below builds the architecture and HTML automatically.
 
-## Explore Flutter request paths
+## Explore the standalone graph
 
-From this checkout, use Node 22+ and a trusted local copy of [Floorplan 0.11.0](https://github.com/haydenschmitty/floorplan/tree/v0.11.0). The adapter invokes that copy's builder. The viewer is not bundled. Set FLOORPLAN_SKILL to the directory containing scripts/build.mjs and assets/page-safety.mjs.
+Use Node 22+ and a modern browser with Map.groupBy and CSS zoom. The native viewer is one offline HTML file. It requires no Floorplan checkout, browser extension, server or package download.
 
 ```sh
 mkdir -p .dartatlas
 dart run bin/dartatlas.dart scan /path/to/package --flutter > .dartatlas/graph.json
 dart run bin/dartatlas.dart traces .dartatlas/graph.json > .dartatlas/traces.json
-node tool/map.mjs .dartatlas/graph.json .dartatlas/traces.json "$FLOORPLAN_SKILL" .dartatlas/maps
+node tool/atlas.mjs .dartatlas/graph.json .dartatlas/maps MyProject .dartatlas/traces.json
 ```
 
-Use a fresh output directory each time. Open `.dartatlas/maps/index.html` locally. The four views share one search and selection within the page. Switching views preserves the exact declaration even when there are no matches. Reloading resets both.
+For plain Dart omit `--flutter`, the traces command and the final traces argument. Use a fresh output directory each time. Open `.dartatlas/maps/index.html` locally. Select a node to refocus, use + to expand its branch, drag blank space to pan and use the breadcrumb or back arrow to return. Search selects a declaration by identity. Text stays in the box without filtering away related symbols. Reloading resets selection.
 
-- **Mimari** opens first. Browse modules or search declarations, including private members, by name or file.
-- **Ekranlar** shows detected routes, possible destinations from route construction in a page or its state, and associated entry points. Without routes, Page/Screen class names are only hints.
-- **Akışlar** lists candidate API chains. Select **Haritayı aç** to inspect the embedded map. When there are no traces, the import map is available under Mimari.
-- **Etki analizi** follows incoming graph edges from a selection and its members. Each consumer appears once, at its minimum distance. This is a static estimate.
+- **Mimari** starts at the project root. Folder and file selections can switch between containment and grouped project imports. Counts refer to import sites. File paths are structural groupings and carry no inferred business meaning.
+- **Ekranlar** groups AutoRoute records by route class. Where no routes resolve, Page/Screen class names supply candidates. Evidence may follow createState, mixins, base classes and local View construction. A constructed destination may never be visited. Dynamic navigation, nested widgets and custom routing may be missed.
+- **Akışlar** follows project-local calls, creations and method references. These branches are possible dependencies, without execution order or branch conditions. A class or folder summarizes outward edges. Optional Flutter request candidates annotate the graph. Dashed defaults depend on the calling context and stay out of impact calculations.
+- **Etki analizi** walks incoming edges and retains one shortest path per consumer. Multiple references in the same declaration are grouped with source lines. A test main can contain many cases. Transitive impact does not predict a failing test or compilation error.
 
-Inside a map, select a block. Expand **Kod ayrıntıları** to inspect a file, class, fields, methods and local variables. Select **Akışlar** to step through a request. Interface labels are localized for Turkish and identifiers retain their source spelling. The adapter targets a specific viewer template. Check the generated pages before changing versions.
+## Optional Floorplan export
+
+Use a trusted local copy of [Floorplan 0.11.0](https://github.com/haydenschmitty/floorplan/tree/v0.11.0). The adapter invokes its builder. Set FLOORPLAN_SKILL to the directory containing scripts/build.mjs and assets/page-safety.mjs.
+
+```sh
+node tool/map.mjs .dartatlas/graph.json .dartatlas/traces.json "$FLOORPLAN_SKILL" .dartatlas/export
+```
+
+The export generates a native index and separate Floorplan pages. Open a request candidate from Akışlar to follow its external link. Without candidates, the import map is linked from Mimari. The viewer template customizations are version-specific.
 
 The `--flutter` option adds evidence to the snapshot. It can include relative endpoint and route paths. Keep snapshots, traces and HTML private. Only combine files from the same scan. The adapter does not send application requests.
 

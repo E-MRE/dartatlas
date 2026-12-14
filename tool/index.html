@@ -5,48 +5,124 @@
 <title>DartAtlas</title>
 <style>
 *{box-sizing:border-box}
-body{margin:auto;max-width:1460px;padding:0 4vw 40px;background:#f6f8f6;color:#162e28;font:15px/1.5 system-ui}
-header,nav,.row{display:flex;align-items:center;gap:12px}
-header{padding:24px 0;flex-wrap:wrap}
-strong{font-size:23px;letter-spacing:-1px;margin-right:auto}
-svg{width:34px}
-button,input{font:inherit;color:inherit;border:1px solid #d5e0da;border-radius:10px;background:white;padding:10px 14px;min-width:0}
-button{cursor:pointer;text-align:left;overflow-wrap:anywhere}
-button:hover{background:#edf6f1;border-color:#74ab97}
-input{width:min(530px,100%);padding:13px 16px}
-:focus-visible{outline:3px solid #49ac91;outline-offset:-3px}
-nav{border-bottom:1px solid #d2ded8;gap:2px}
-nav button{border:0;border-bottom:3px solid transparent;background:none;border-radius:0;font-weight:600;padding:14px 22px;color:#506660}
-nav [aria-pressed=true]{color:#11644f;border-color:currentColor}
-#selection{margin-top:18px;overflow-wrap:anywhere;color:#145f4d}
-#selection button{margin-left:10px;padding:4px 10px;font-size:13px}
-h1{font-size:27px;letter-spacing:-.8px;margin:22px 0 4px}
-p,small{color:#516860;margin:0;display:block}
-main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:12px;margin-top:20px}
-article,main>button{border-radius:14px;padding:18px;background:white;border:1px solid #dae4de;overflow-wrap:anywhere}
-article button{margin:10px 6px 0 0;color:#11644f;font-size:14px}
-b{display:block;font-size:17px;letter-spacing:-.3px;margin:4px 0}
-small{font-size:13px}
-em{color:#106450;font-style:normal;font-size:13px;font-weight:600}
-#more{margin-top:14px}
-#matches{max-height:180px;overflow:auto}
-#matches button{margin:8px 6px 0 0;font-size:14px;max-width:100%}
-iframe{width:100%;height:77vh;border:1px solid #d5e0da;border-radius:12px;margin-top:12px;background:white}
-@media(max-width:670px){header{padding:16px 0 8px}input{width:100%}nav button{flex:auto;font-size:13px;padding:12px 2px;text-align:center}nav{gap:0}h1{font-size:23px}}
+:root{--ink:#182a34;--dim:#536773;--line:#d7e0e4;--accent:#076954;--mint:#def4eb;--blue:#3455ad;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+body{margin:0;background:#f4f7f8;color:var(--ink);font:14px/1.45 system-ui,sans-serif}
+button,input,a{font:inherit;color:inherit}
+button,a{background:none;border:none;border-radius:7px;cursor:pointer;padding:8px 10px;text-align:left}
+button:hover,a:hover{background:#eaf1f2}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #3c91cd;outline-offset:2px}
+header,nav,.bar,.row,footer,.controls,.badge{display:flex;align-items:center}
+header{background:#112730;color:white;padding:14px 24px;gap:14px}
+header svg{width:32px;height:32px}
+strong{font-size:20px;letter-spacing:-.8px}
+#project{color:#c0dbd7;border-left:1px solid #486068;padding-left:16px;font-size:14px}
+#finder{position:relative;margin-left:auto;width:min(470px,45vw)}
+input{display:block;width:100%;border:1px solid #42606b;border-radius:9px;background:#213d48;padding:10px 14px;color:white}
+input::placeholder{color:#c1d3da}
+#results{position:absolute;z-index:5;top:110%;width:100%;max-height:60vh;overflow:auto;background:white;color:var(--ink);border-radius:10px;box-shadow:0 12px 32px #14252d30}
+#results:not(:empty){padding:8px;border:1px solid var(--line)}
+#results button,aside button,aside a{width:100%;display:block;overflow-wrap:anywhere}
+nav,.bar{background:white;border-bottom:1px solid var(--line);padding:0 24px;gap:18px}
+nav button{padding:15px 10px 13px;border-radius:0;border-bottom:3px solid transparent;font-weight:600;color:var(--dim)}
+nav [aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+nav svg{width:17px;height:17px;margin-right:7px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+.bar{gap:6px;padding:7px 18px;color:var(--dim)}
+#crumbs{flex:1;white-space:nowrap;overflow:auto;scrollbar-width:thin}
+#crumbs button:last-child{color:var(--ink);font-weight:600}
+#back{font-size:20px;padding:1px 10px}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,25vw,400px);height:calc(100dvh - 175px);min-height:510px}
+#map{position:relative;min-height:0;display:flex;flex-direction:column;min-width:0;background:radial-gradient(#ccd8dd .8px,transparent 1px) 0 0/18px 18px,#f5f8fa}
+#mode{display:flex;align-items:center;gap:8px;padding:10px 18px;min-height:54px}
+#dependencies{background:white;border:1px solid var(--line);font-size:13px;margin-left:auto}
+#dependencies[aria-pressed=true]{color:var(--accent);background:var(--mint)}
+#caption{padding:0;font-weight:600;color:var(--dim)}
+#viewport{flex:1;overflow:auto;cursor:grab;min-height:0}
+#viewport.drag{cursor:grabbing;user-select:none}
+#tree{min-width:100%;width:max-content;display:flex;align-items:center;justify-content:center;min-height:100%;padding:42px 38px}
+.branch{display:flex;align-items:center;position:relative}
+.children{padding-left:64px;position:relative}.children:has(>.pager){margin:22px 0}
+.children>.branch{padding:6px 0}
+.node{width:247px;border:1px solid #c5d3db;background:white;border-radius:12px;box-shadow:0 3px 8px #203b4b0a;position:relative;display:flex;align-items:center}
+.node:hover{border-color:var(--accent);box-shadow:0 3px 12px #18463214}
+.node>button:first-child{flex:1;min-width:0;padding:10px 13px;overflow-wrap:anywhere;border-radius:12px}
+.node b{display:block;line-height:1.3;font-size:14px;letter-spacing:-.25px}
+.node small{font-size:12px;margin-top:4px}
+.badge{gap:6px;font-size:11px;font-weight:650;letter-spacing:.2px;color:var(--blue);margin-bottom:4px}
+.badge:before{content:'';width:7px;height:7px;border-radius:2px;background:currentColor}
+.folder .badge,.class .badge{color:var(--accent)}
+.method .badge,.function .badge{color:#7141ad}
+.test .badge{color:#ac581d}
+.root{background:#0b6356;border-color:#0b6356;color:white;box-shadow:0 5px 15px #19443720}
+.root .badge,.root small{color:#cbf6e6}
+.root button:hover{background:#075347}
+.root b{font-size:18px}
+.expand{margin-right:9px;border:1px solid var(--line);padding:2px 7px;font-size:16px;color:var(--accent)}
+.children:before,.children>.branch:before,.children>.branch:after{content:'';position:absolute;border:solid #91a7b3;border-width:0;background:none}
+.children:before{left:0;top:50%;width:32px;border-top-width:1.5px}
+.children>.branch:before{left:-32px;top:0;bottom:0;border-left-width:1.5px}
+.children>.branch:first-child:before{top:50%}
+.children>.branch:has(+.pager):before,.children>.branch:last-child:before{bottom:50%}
+.children>.branch:after{left:-32px;top:50%;width:32px;border-top-width:1.5px}
+.arrow{position:absolute;left:-8px;top:calc(50% - 4px);border:5px solid transparent;border-left:7px solid #708e9d}
+.reverse .arrow{left:-32px;transform:rotate(180deg)}
+.inferred .node{border-style:dashed;background:#fff9ec}.inferred .badge{color:#854b0a}.children>.branch.inferred:after,.possible .children>.branch:after{border-style:dashed}
+.pager{position:absolute;left:64px;right:0;display:flex;align-items:center;justify-content:center;gap:5px;color:var(--dim);font-size:13px}
+.pager button,.controls{border:1px solid var(--line);background:white;border-radius:9px}
+footer{padding:10px 20px 16px;justify-content:space-between;gap:14px;color:var(--dim);font-size:12px}
+.controls{gap:2px;white-space:nowrap}
+.controls button{font-size:15px;padding:5px 10px}
+aside{overflow:auto;padding:22px;background:white;border-left:1px solid var(--line);overflow-wrap:anywhere}
+h1{font-size:21px;letter-spacing:-.6px;line-height:1.24;margin:6px 0}
+h2{font-size:14px;margin:20px 0 5px;border-top:1px solid var(--line);padding-top:16px}
+p{color:var(--dim);margin:8px 0 14px}
+small{color:var(--dim);display:block;font-size:12px}
+.code{font:12px/1.6 var(--mono);color:var(--dim)}
+.tag{font-size:12px;font-weight:600;color:var(--accent);background:var(--mint);padding:4px 8px;border-radius:6px;display:inline-block}
+.row{gap:10px;margin:18px 0}
+.stat{background:#f2f6f8;border-radius:10px;flex:1;padding:10px}
+.stat b{font-size:19px}
+aside button{padding:8px 4px;color:#244f65}
+aside button small{font-size:11.5px}
+aside details{margin:10px 0;padding:9px;background:#f5f8fa;border-radius:8px}
+summary{cursor:pointer;font-weight:600}
+.empty{width:245px;margin-left:30px;background:white;border:1px dashed #a9bdc6;padding:15px;border-radius:10px;color:var(--dim)}
+@media(max-width:800px){
+header{padding:10px 13px;flex-wrap:wrap;gap:9px}
+#finder{width:100%}
+input{font-size:16px}
+nav,.bar{padding:4px 6px;gap:0}
+nav button{flex:auto;font-size:13px;text-align:center;padding:10px 2px}
+nav svg{display:none}
+main{display:block;height:auto}
+#map{height:61dvh;min-height:390px}
+aside{border:0;border-top:1px solid var(--line);padding:18px}
+#tree{padding:40px 14px}
+#mode{padding:6px 12px}#caption{padding:0;font-size:13px}
+footer{padding:10px}
+footer span{max-width:50%}
+}
 </style>
 <header>
-<svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#12634e"/><path d="M7 10l8-3 7 3 7-3v19l-7 3-7-3-8 3zm8-3v19m7-16v19" fill="none" stroke="#eaffef" stroke-width="2" stroke-linejoin="round"/></svg>
-<strong>DartAtlas</strong>
-<input type="search" aria-label="Projede ara" placeholder="Dosya, sınıf, metot veya API yolu ara">
+<svg viewBox="0 0 32 32" fill="none" stroke="#76e2c4" stroke-width="2.3"><path d="M4 6l8-3 8 4 8-3v22l-8 3-8-4-8 3zM12 3v22M20 7v22"/></svg>
+<strong>DartAtlas</strong><span id="project"></span>
+<div id="finder"><input type="search" aria-label="Projede ara" autocomplete="off" placeholder="Dosya, sınıf, metot veya yol ara"><div id="results"></div></div>
 </header>
-<nav aria-label="Görünümler"><button>Mimari</button><button>Ekranlar</button><button>Akışlar</button><button>Etki analizi</button></nav>
-<div id="selection"></div>
-<div id="matches"></div>
-<h1></h1>
-<p id="note" role="status"></p>
-<main></main>
-<button hidden id="more">Daha fazla göster</button>
-<section></section>
+<nav aria-label="Görünümler">
+<button><svg viewBox="0 0 20 20"><path d="M7 2h6v5H7zM2 13h6v5H2zM12 13h6v5h-6zM10 7v3M5 13v-3h10v3"/></svg>Mimari</button>
+<button><svg viewBox="0 0 20 20"><rect x="4" y="1" width="12" height="18" rx="3"/><path d="M9 16h2"/></svg>Ekranlar</button>
+<button><svg viewBox="0 0 20 20"><path d="M2 10h16m-5-5 5 5-5 5"/></svg>Akışlar</button>
+<button><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><circle cx="10" cy="10" r="4"/><circle cx="10" cy="10" r="1"/></svg>Etki analizi</button>
+</nav>
+<div class="bar"><button id="back" aria-label="Önceki seçim">←</button><div id="crumbs"></div><button id="reset">Başa dön</button></div>
+<main>
+<div id="map">
+<div id="mode"><div id="caption" role="status"></div><button id="dependencies" hidden>Bağımlılıkları göster</button></div>
+<div id="viewport" tabindex="0" aria-label="İlişki haritası"><div id="tree"></div></div>
+<footer><span id="legend"></span><div class="controls"><button id="minus" aria-label="Uzaklaştır">−</button><button id="fit">Sığdır</button><button id="plus" aria-label="Yakınlaştır">+</button></div></footer>
+</div>
+<aside></aside>
+</main>
 <script type="application/json" id="data">__DATA__</script>
 <script>__APP__</script>
 </html>

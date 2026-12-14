@@ -1,4 +1,5 @@
 // Node adapter for the optional, user-supplied Floorplan 0.11 builder.
+import {page} from './atlas.mjs';
 import {dashboard} from './dashboard.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -110,7 +111,6 @@ try{
    render('DartAtlas','Dosya bağlantıları · Desteklenen ekran akışı bulunamadı.',
      [...folders].map(([title,refs])=>({title,refs,note:refs.length+' dosya',kind:title.startsWith('test')?'test':'library'})),[],0);
  }
- const index=fs.readFileSync(new URL('index.html',import.meta.url),'utf8');
- fs.writeFileSync(path.join(output,'index.html'),index.replace('__APP__',()=>fs.readFileSync(new URL('app.js',import.meta.url),'utf8')).replace('__DATA__',()=>safety.scriptJson(dashboard(graph,traces,cards))));
+ fs.writeFileSync(path.join(output,'index.html'),page(dashboard(graph,traces,cards)));
  console.log(cards.length+' maps: '+path.join(output,'index.html'));
 }finally{fs.rmSync(tmp,{recursive:true,force:true});}

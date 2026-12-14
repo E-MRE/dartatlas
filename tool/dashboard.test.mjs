@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {page} from './atlas.mjs';
 import {dashboard} from './dashboard.mjs';
 
 const file='lib/example.dart';
@@ -35,33 +36,98 @@ test('fallback preserves import map without inventing flows',()=>{
   assert.equal(d.flows.length,0);
   assert.equal(d.fallback,'map-0.html');
 });
+const source=name=>readFileSync(new URL(name,import.meta.url),'utf8');
+const model=vm.runInNewContext(source('model.js')+';atlasModel');
+test('non-Cubit flows, same names, symbol search and callback evidence',()=>{
+  const m=model({...data,edges:[...data.edges,[4,3,'references',8]]});
+  assert.equal(m.search('Other.save()')[0],4);
+  assert.equal(m.search('/items')[0],3);
+  assert.equal(m.neighbors(4)[0].id,3);
+  assert.equal(m.neighbors(4)[0].evidence.length,2);
+  assert.equal(m.pages(3)[0].id,7);
+  assert.equal(m.pages(4).length,0);
+  assert.equal(m.impact(1).size,2);
+});
+test('shortest impact tree keeps repeated sites, breaks cycles and respects file boundaries',()=>{
+  const m=model({...data,edges:[[4,3,'calls',1],[4,3,'calls',2],[7,4,'calls',3],
+    [8,7,'calls',4],[3,8,'calls',5],[8,4,'calls',6]]});
+  const tree=m.impact(3);
+  assert.deepEqual([...tree.keys()],[3,4,7,8]);
+  assert.equal(tree.get(3)[0].evidence.length,2);
+  assert.equal(tree.get(4).length,2);
+  assert.equal(tree.get(7).length,0);
+  assert.equal(m.impact(0).size,1);
+});
+test('route evidence follows state and mixin, never a similarly named sibling',()=>{
+  const more=[['create','createState','method','page'],['state','StoreState','class',file],
+    ['helper','Helper','mixin',file],['listen','listen','method','helper'],
+    ['second','DetailScreen','class',file],['build','build','method','state']];
+  const g={...graph,nodes:[...nodes,...more.map(([id,name,kind,parent])=>({id,name,kind,parent,file,line:2}))],
+    flutterHints:[...graph.flutterHints,route],
+    edges:[['create','state','creates'],['state','helper','with'],['listen','one','calls'],['build','second','creates']]
+      .map(([from,to,kind])=>({from,to,kind,line:1}))};
+  const d=dashboard(g,[],[]);
+  assert.equal(d.routeCount,2);
+  assert.equal(d.screens.length,1);
+  assert.equal(model(d).pages(3)[0].evidence.length,3);
+  assert.equal(model(d).pages(4).length,0);
+  const fallback=model(dashboard({...g,flutterHints:[]},[],[]));
+  assert.equal(fallback.pages(7)[0].id,13);
+});
+test('defaults stay scoped to a caller and never become impact edges',()=>{
+  const b={caller:1,abstract:2,target:3};
+  const m=model({...data,flows:[{...data.flows[0],defaults:[b]}]});
+  assert.equal(m.inferred(1,2).target,3);
+  assert.equal(m.inferred(4,2),null);
+  assert.equal(m.impact(3).size,2);
+  const ambiguous=model({...data,flows:[{...data.flows[0],defaults:[b,{...b,target:4}]}]});
+  assert.equal(ambiguous.inferred(1,2),null);
+});
+test('local HTML escapes project content and needs no embedded viewer',()=>{
+  const project='</script><script>throw 1</script>$&';
+  const html=page({...data,project});
+  assert.ok(!html.includes('<iframe')&&!html.includes(project));
+  assert.equal(JSON.parse(html.split('id="data">')[1].split('</script>')[0]).project,project);
+  assert.throws(()=>dashboard({...graph,edges:[{from:'no',to:'a'}]},[],[]),/identity/);
+});
 test('switching tabs retains search and exact identity even on empty results',()=>{
   function element(){
-    return {children:[],append(...items){this.children.push(...items)},
-      replaceChildren(...items){this.children=items},setAttribute(){},click(){this.onclick()}};
+    return {children:[],style:{},dataset:{},scrollTo(){},querySelector(){return null},
+      append(...items){this.children.push(...items)},replaceChildren(...items){this.children=items},
+      setAttribute(){},click(){this.onclick()}};
   }
   const elements=new Map([['#data',{textContent:JSON.stringify(data)}]]);
   const document={createElement:element,querySelectorAll:()=>Array.from({length:4},element),
-    querySelector(key){
-      if (!elements.has(key)) elements.set(key,element());
+    addEventListener(){},querySelector(key){
+      if(!elements.has(key))elements.set(key,element());
       return elements.get(key);
     }};
   const context=vm.createContext({document,window:{scrollTo(){}}});
   const run=code=>vm.runInContext(code,context);
-  run(readFileSync(new URL('app.js',import.meta.url),'utf8'));
-  for (const [query,id,counts] of [['Other.save',4,[1,0,0,0]],['Store',1,[1,1,1,1]],['/items',3,[0,1,1,1]]]){
-    run("search("+JSON.stringify(query)+");select("+id+")");
+  run(source('model.js')+'\n'+source('app.js'));
+  for(const [query,id,counts] of [['Other.save',4,[1,0,1,0]],['Store',1,[1,1,0,1]],['/items',3,[0,1,0,1]]]){
+    run("input.value="+JSON.stringify(query)+";suggestions();results.children[0].click()");
     counts.forEach((count,i)=>{
       run('tabs['+i+'].click()');
       assert.equal(run('selected'),id);
-      assert.equal(run("$('input').value"),query);
-      assert.equal(run("$('main').children.length"),count);
+      assert.equal(run('input.value'),query);
+      assert.equal(run('relations(selected).length'),count);
     });
   }
-  run("tabs[1].click();search('save');select(3)");
-  assert.equal(run("$('#matches').children.length"),0);
-  run("search('sav')");
-  assert.deepEqual(Array.from(run("$('#matches').children"),b=>b.textContent),['Other.save()']);
-  run("select(null)");
-  assert.equal(run("$('#matches').children.length"),2);
+  run("input.value='sav';suggestions()");
+  assert.deepEqual(Array.from(run('results.children'),b=>b.textContent),['Other.save()']);
+  run("select(null);suggestions()");
+  assert.equal(run('results.children.length'),2);
+});
+test('module dependencies group external imports and retain each source location',()=>{
+  const paths=['lib/ui/a.dart','lib/ui/b.dart','lib/model/a.dart','lib/model/b.dart'];
+  const graph={nodes:paths.map((path,i)=>({path,file:i,kind:'file',name:path.split('/').pop()})),
+    edges:[[0,1,'imports',1],[0,2,'imports',2],[1,3,'imports',3]],screens:[],flows:[]};
+  const m=model(graph);
+  const deps=m.dependencies('lib/ui');
+  assert.equal(deps.length,1);
+  assert.equal(deps[0].id,'lib/model');
+  assert.equal(deps[0].evidence.length,2);
+  assert.equal(m.dependencies(0).length,2);
+  assert.equal(m.dependencies('lib').length,0);
 });
