@@ -13,25 +13,38 @@ button:hover,a:hover{background:#eaf1f2}
 button:disabled{opacity:.4;cursor:default}
 :focus-visible{outline:3px solid #3c91cd;outline-offset:2px}
 header,nav,.bar,.row,footer,.controls,.badge{display:flex;align-items:center}
-header{background:#112730;color:white;padding:14px 24px;gap:14px}
-header svg{width:32px;height:32px}
+header{background:#112730;color:white;padding:0 20px;gap:12px;min-height:54px}
+header>svg{width:27px;height:27px}
 strong{font-size:20px;letter-spacing:-.8px}
 #project{color:#c0dbd7;border-left:1px solid #486068;padding-left:16px;font-size:14px}
-#finder{position:relative;margin-left:auto;width:min(470px,45vw)}
-input{display:block;width:100%;border:1px solid #42606b;border-radius:9px;background:#213d48;padding:10px 14px;color:white}
+#finder{position:relative;margin-left:auto;width:min(375px,28vw);color:var(--ink)}
+input{display:block;width:100%;border:1px solid #42606b;border-radius:9px;background:#213d48;padding:7px 12px;color:white}
 input::placeholder{color:#c1d3da}
 #results{position:absolute;z-index:5;top:110%;width:100%;max-height:60vh;overflow:auto;background:white;color:var(--ink);border-radius:10px;box-shadow:0 12px 32px #14252d30}
 #results:not(:empty){padding:8px;border:1px solid var(--line)}
 #results button,aside button,aside a{width:100%;display:block;overflow-wrap:anywhere}
-nav,.bar{background:white;border-bottom:1px solid var(--line);padding:0 24px;gap:18px}
-nav button{padding:15px 10px 13px;border-radius:0;border-bottom:3px solid transparent;font-weight:600;color:var(--dim)}
-nav [aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+nav{gap:2px;margin-left:12px}
+#project{max-width:14vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav button:hover{background:#23434c}
+.bar{background:white;border-bottom:1px solid var(--line);height:40px;padding:0 14px;gap:4px;color:var(--dim);font-size:13px}
+.bar button{padding:5px 8px;white-space:nowrap}
+#panel{display:flex;color:var(--accent);padding:5px;margin-left:6px}
+#panel svg{width:21px;height:21px}
+#panel[aria-expanded=false]{background:var(--mint)}
+#panel[aria-expanded=false] svg{transform:scaleX(-1)}
+main.wide{grid-template-columns:minmax(0,1fr)}
+#crumbs{min-width:0}
+#crumbs button{max-width:48vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+#crumbs .ellipsis{padding:2px 7px;background:#edf2f4}
+[hidden]{display:none!important}
+nav button{padding:0 12px;height:54px;border-radius:0;border-bottom:3px solid transparent;font-weight:550;color:#c0d2d9;white-space:nowrap}
+nav [aria-pressed=true]{border-color:#6cdbbd;color:#98f2d9;background:#19373f}
 nav svg{width:17px;height:17px;margin-right:7px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
-.bar{gap:6px;padding:7px 18px;color:var(--dim)}
+
 #crumbs{flex:1;white-space:nowrap;overflow:auto;scrollbar-width:thin}
 #crumbs button:last-child{color:var(--ink);font-weight:600}
 #back{font-size:20px;padding:1px 10px}
-main{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,25vw,400px);height:calc(100dvh - 175px);min-height:510px}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,25vw,400px);height:calc(100dvh - 94px);min-height:440px}
 #map{position:relative;min-height:0;display:flex;flex-direction:column;min-width:0;background:radial-gradient(#ccd8dd .8px,transparent 1px) 0 0/18px 18px,#f5f8fa}
 #mode{display:flex;align-items:center;gap:8px;padding:10px 18px;min-height:54px}
 #dependencies{background:white;border:1px solid var(--line);font-size:13px;margin-left:auto}
@@ -87,41 +100,114 @@ aside button small{font-size:11.5px}
 aside details{margin:10px 0;padding:9px;background:#f5f8fa;border-radius:8px}
 summary{cursor:pointer;font-weight:600}
 .empty{width:245px;margin-left:30px;background:white;border:1px dashed #a9bdc6;padding:15px;border-radius:10px;color:var(--dim)}
-@media(max-width:800px){
-header{padding:10px 13px;flex-wrap:wrap;gap:9px}
-#finder{width:100%}
+@media(max-width:1120px){
+header{padding:0 12px;gap:8px}
+nav{margin-left:0}
+nav button{padding:0 8px;font-size:13px}
+nav svg{display:none}
+#project{max-width:10vw;padding-left:8px}
+#finder{width:min(25vw,300px)}
+}
+@media(max-width:900px){
+header{padding:8px 10px 0;display:grid;grid-template-columns:auto auto 1fr;gap:4px 8px}
+strong{font-size:16px}
+#project{display:none}
+#finder{width:100%;min-width:0}
+input{min-width:0}
+#results{width:min(96vw,440px);right:0}
+nav{grid-row:2;grid-column:1/-1;justify-content:space-between;width:100%}
+nav button{height:40px}
 input{font-size:16px}
-nav,.bar{padding:4px 6px;gap:0}
-nav button{flex:auto;font-size:13px;text-align:center;padding:10px 2px}
+nav,.bar{padding:0;gap:0}.bar{padding:0 6px}
+nav button{flex:auto;font-size:clamp(11px,3.2vw,14px);text-align:center;padding:0 2px}
 nav svg{display:none}
 main{display:block;height:auto}
-#map{height:61dvh;min-height:390px}
+#map{height:61dvh;min-height:400px}main.wide #map{height:calc(100dvh - 129px)}
 aside{border:0;border-top:1px solid var(--line);padding:18px}
 #tree{padding:40px 14px}
 #mode{padding:6px 12px}#caption{padding:0;font-size:13px}
 footer{padding:10px}
 footer span{max-width:50%}
 }
+#launch,#play{background:#096853;color:white;padding:8px 14px;white-space:nowrap;font-weight:600}
+#launch{margin-left:auto}
+#launch:hover,#play:hover{background:#075442}
+#player{display:flex;flex-direction:column;height:100%;min-height:0;overflow:auto;justify-content:space-between}
+#playhead,#transport{display:flex;gap:8px;align-items:center}
+#playhead{padding:14px 20px;justify-content:space-between}
+#exit,#origin,#transport>button:not(#play){border:1px solid var(--line);background:white;border-radius:8px;padding:8px 12px;white-space:nowrap}
+#origin{font:inherit;max-width:min(64%,540px);color:var(--ink);text-overflow:ellipsis}
+#exit:hover,#transport>button:not(#play):hover{background:var(--mint)}
+#track{display:flex;position:relative;align-items:center;gap:58px;--card:clamp(194px,20vw,265px);padding:30px max(10px,calc((100% - var(--card))/2));overflow-x:auto;min-height:182px;flex:1;scrollbar-width:none}
+#track:after{content:'';margin-left:-58px}
+.station{position:relative;flex:0 0 var(--card);background:white;box-shadow:0 4px 10px #1c3d5310;border:1px solid #cad8e0;border-radius:13px;padding:18px 16px;min-height:105px;transition:transform .35s,background .35s,color .35s,border .35s}
+.station b,#playlist b{display:block;overflow-wrap:anywhere;line-height:1.35}
+.station span,#playlist span{display:block;font-size:12px;color:var(--dim);margin-bottom:5px;font-weight:600}
+.station:not(:first-child):before{content:'';position:absolute;right:100%;width:59px;top:50%;border-top:2px solid #a8bcc5}
+.station.guess{border-style:dashed}
+.station.guess:before{border-top-style:dashed}
+.station.passed{background:#e1f4ec;border-color:#6eb9a8}
+.station[aria-current=step]{background:#0b6356;color:white;border-color:#0b6356;transform:scale(1.045);box-shadow:0 0 0 5px #0995701e,0 8px 20px #10393219;z-index:1}
+.station[aria-current=step] span{color:#b4f7e3}
+.station[aria-current=step]:not(:first-child):before,.station.passed:before{border-color:#0c9774}
+.station[aria-current=step]:not(:first-child):after{content:'';position:absolute;left:-5px;top:calc(50% - 4px);width:10px;height:10px;background:#10a781;border-radius:50%;box-shadow:0 0 0 4px #10a78126;animation:pass .55s ease-out}
+@keyframes pass{from{transform:translateX(-54px)}}
+#deck{width:min(660px,94%);border:1px solid var(--line);border-radius:15px;background:white;box-shadow:0 6px 26px #233e5010;padding:18px 22px;margin:12px auto 26px}
+#explanation h2{margin:8px 0 3px;padding:0;border:0;font-size:18px;overflow-wrap:anywhere}
+#explanation p{margin:4px 0 9px}
+#explanation .source{overflow-wrap:anywhere;padding:3px 0;color:#235f71;max-width:100%}
+#explanation .source:hover{text-decoration:underline;background:none}
+#track::-webkit-scrollbar{display:none}
+#transport{padding-top:14px;margin-top:14px;border-top:1px solid var(--line)}
+#transport button{min-width:42px;text-align:center}
+#play{min-width:128px!important}
+#count{margin-left:auto;color:var(--dim);font-variant-numeric:tabular-nums}
+#playlist button{border-left:3px solid transparent;padding:11px}
+#playlist [aria-current=step]{background:var(--mint);border-color:var(--accent);color:var(--accent)}
+aside .inlinePlay{display:inline-block;width:auto;padding:5px 11px;font-size:13px;color:var(--accent);background:var(--mint);margin:0 0 10px 4px}
+@media(max-width:900px){
+#playhead{padding:8px;gap:5px}
+#origin{min-width:0;font-size:13px}
+#deck{margin:6px auto 12px;padding:12px}
+#track{padding-block:16px;min-height:145px}
+#map:has(#player:not([hidden])){height:max(570px,calc(100dvh - 129px))}
+#transport{padding-top:9px;margin-top:10px}
+#launch{font-size:12px;padding:8px}
+}
+@media(prefers-reduced-motion:reduce){
+.station,.station:after{transition:none!important;animation:none!important}
+}
 </style>
 <header>
 <svg viewBox="0 0 32 32" fill="none" stroke="#76e2c4" stroke-width="2.3"><path d="M4 6l8-3 8 4 8-3v22l-8 3-8-4-8 3zM12 3v22M20 7v22"/></svg>
 <strong>DartAtlas</strong><span id="project"></span>
-<div id="finder"><input type="search" aria-label="Projede ara" autocomplete="off" placeholder="Dosya, sınıf, metot veya yol ara"><div id="results"></div></div>
-</header>
 <nav aria-label="Görünümler">
 <button><svg viewBox="0 0 20 20"><path d="M7 2h6v5H7zM2 13h6v5H2zM12 13h6v5h-6zM10 7v3M5 13v-3h10v3"/></svg>Mimari</button>
 <button><svg viewBox="0 0 20 20"><rect x="4" y="1" width="12" height="18" rx="3"/><path d="M9 16h2"/></svg>Ekranlar</button>
 <button><svg viewBox="0 0 20 20"><path d="M2 10h16m-5-5 5 5-5 5"/></svg>Akışlar</button>
 <button><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><circle cx="10" cy="10" r="4"/><circle cx="10" cy="10" r="1"/></svg>Etki analizi</button>
 </nav>
-<div class="bar"><button id="back" aria-label="Önceki seçim">←</button><div id="crumbs"></div><button id="reset">Başa dön</button></div>
+<div id="finder"><input type="search" aria-label="Projede ara" autocomplete="off" placeholder="Dosya, sınıf, metot veya yol ara"><div id="results"></div></div>
+</header>
+
+<div class="bar"><button id="back" aria-label="Önceki seçim">←</button><div id="crumbs"></div><button id="reset">Başa dön</button>
+<button id="panel" aria-controls="details" aria-expanded="true" aria-label="Ayrıntı panelini daralt" title="Ayrıntı panelini daralt">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M15 3v18"/></svg></button></div>
 <main>
 <div id="map">
-<div id="mode"><div id="caption" role="status"></div><button id="dependencies" hidden>Bağımlılıkları göster</button></div>
+<div id="mode"><div id="caption" role="status"></div><button id="launch" hidden>▶ Akışı oynat</button><button id="dependencies" hidden>Bağımlılıkları göster</button></div>
 <div id="viewport" tabindex="0" aria-label="İlişki haritası"><div id="tree"></div></div>
 <footer><span id="legend"></span><div class="controls"><button id="minus" aria-label="Uzaklaştır">−</button><button id="fit">Sığdır</button><button id="plus" aria-label="Yakınlaştır">+</button></div></footer>
+<section id="player" hidden aria-label="Akış oynatıcı">
+<div id="playhead"><button id="exit">← Haritaya dön</button><select id="origin" aria-label="Başlangıç noktası"></select></div>
+<div id="track" aria-label="Akış adımları"></div>
+<div id="deck">
+<div id="explanation" aria-live="polite"></div>
+<div id="transport"><button id="prev" aria-label="Önceki adım" title="Önceki adım (←)">←</button><button id="play"></button><button id="next" aria-label="Sonraki adım" title="Sonraki adım (→)">→</button><span id="count"></span></div>
 </div>
-<aside></aside>
+</section>
+</div>
+<aside id="details"></aside>
 </main>
 <script type="application/json" id="data">__DATA__</script>
 <script>__APP__</script>

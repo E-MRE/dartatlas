@@ -38,7 +38,9 @@ function select(id,record=true){
   if(record && id!==selected)historyStack.push(selected);
   selected=id;results.replaceChildren();refresh();
 }
+const player=createPlayer();
 function refresh(){
+  player.update();
   offsets.clear();expanded.clear();
   const toggle=$('#dependencies');
   toggle.hidden=view!==0||!(typeof selected==='string'||nodes[selected]?.kind==='file');
@@ -64,11 +66,30 @@ function refresh(){
       trail.push(...chain);
     }
   }
-  for(const id of trail){
-    if(id!==null)crumbs.append(' / ');
-    crumbs.append(choice(id));
+  function breadcrumb(full){
+    crumbs.replaceChildren();
+    const keep=(window.innerWidth||1000)<700?1:3;
+    trail.forEach((id,i)=>{
+      if(!full && trail.length>keep+2 && i>0 && i<trail.length-keep){
+        if(i===1){
+          const more=btn('…',()=>breadcrumb(true),'ellipsis');
+          more.title='Tam yolu göster';
+          more.setAttribute('aria-label',more.title);
+          crumbs.append(' / ',more);
+        }
+        return;
+      }
+      if(i)crumbs.append(' / ');
+      const b=choice(id);
+      b.title=name(id);
+      if(keep>1 && i===trail.length-1 && typeof id==='number' && nodes[nodes[id].parent]?.kind!=='file'){
+        b.textContent=name(id).split('.').at(-1);
+      }
+      crumbs.append(b);
+    });
+    crumbs.scrollLeft=full?0:crumbs.scrollWidth;
   }
-  crumbs.scrollLeft=crumbs.scrollWidth;
+  breadcrumb(false);
   render(true);
   side.scrollTop=0;
 }
@@ -323,7 +344,7 @@ function inspect(items){
       note('Bir metot seç. Dallar proje içindeki olası çağrıları, kurucuları ve metot referanslarını gösterir. Çalışma sırası bilinmiyor.');
       section('API adayları · '+flows.length);
       if(!flows.length)note('Desteklenen Flutter istek kalıbı bulunamadı. Genel çağrı haritası kullanılabilir.');
-      list(flows,f=>side.append(choice(f.entry,f.summary)));
+      list(flows,f=>{side.append(choice(f.entry,f.summary));player.link(f)});
     }else{
       note('Aramadan bir dosya, sınıf veya metot seç. Her tüketici en kısa yolda bir kez görünür. Bir bağlantı kodun bozulacağı anlamına gelmez.');
       section('Gelen bağlantısı olan tanımlar');

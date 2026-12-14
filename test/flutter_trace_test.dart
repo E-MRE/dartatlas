@@ -56,6 +56,8 @@ void main() {
     expect(t['path'], '/items/v1/{id}');
     expect(t['verb'], 'POST');
     expect(t['ui'].first['value'], '/items');
+    expect(t['origins'].first['path'].first['value'], '/items');
+    expect(t['origins'].first['call']['to'], t['entry']);
     expect(t['constructors'], hasLength(1));
     expect(encode(graph), isNot(contains('hidden')));
     expect(encode(graph['edges']), before);

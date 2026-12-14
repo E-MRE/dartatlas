@@ -103,8 +103,13 @@ List<Row> flutterTraces(Row graph) {
   for (final entry in screens.entries) {
     final start = entry.key;
     final cubit = parent(start)!;
+    // Keep the caller paired with its own page even if the entry is shared.
+    final origins = [
+      for (final e in entry.value)
+        {'call': e, 'path': uiPath(parent(e['from'])!)},
+    ];
     final ui = [
-      for (final e in entry.value) ...uiPath(parent(e['from'])!),
+      for (final origin in origins) ...(origin['path'] as List<Row>),
       ...entry.value,
     ];
     final uiFiles = ui.map((x) => x['file']).toSet();
@@ -152,6 +157,7 @@ List<Row> flutterTraces(Row graph) {
           result.add({
             'entry': start,
             'ui': ui,
+            'origins': origins,
             'constructors': creates,
             'bindings': bindings,
             'endpoint': ep,

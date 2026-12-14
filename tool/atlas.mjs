@@ -7,7 +7,7 @@ import {dashboard} from './dashboard.mjs';
 const read = file => fs.readFileSync(new URL(file,import.meta.url),'utf8');
 export function page(data) {
   // Insert serialized data last. Never treat project text as HTML or a replacement pattern.
-  return read('index.html').replace('__APP__',()=>read('model.js')+'\n'+read('app.js'))
+  return read('index.html').replace('__APP__',()=>read('model.js')+'\n'+read('player.js')+'\n'+read('app.js'))
     .replace('__DATA__',()=>JSON.stringify(data).replaceAll('<','\\u003c'));
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){

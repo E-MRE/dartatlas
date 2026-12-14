@@ -12,6 +12,32 @@ export function dashboard(graph, traces, cards) {
   const creations = Map.groupBy(hints.filter(h=>h.kind==='creation'), h=>nodes[ids.get(h.owner)]?.parent);
   const routes = hints.filter(h=>h.kind==='route');
   const paths = Map.groupBy(routes,h=>ids.get(h.type));
+  function walkthrough(t){
+    const origins=t.origins??t.ui.filter(h=>h.kind==='calls').map(call=>({call,path:[]}));
+    const originsWithSource=origins.map(({call,path})=>{
+      const page=path.find(h=>/(Page|Screen)$/.test(nodes[ids.get(h.type??h.id)]?.name));
+      const route=path.find(h=>h.kind==='route');
+      const caller=ids.get(call.from);
+      return {caller,line:call.line,page:ids.get(page?.type??page?.id),route:route?.value};
+    }).filter(o=>o.caller!=null);
+    if(!originsWithSource.length||!t.endpoint||!t.network||!t.service[2])return null;
+    const steps=[];
+    function add(role,target,source,reason,inferred=false){
+      const id=ids.get(target),owner=ids.get(source.owner);
+      if(id==null||owner==null)throw Error('Trace source missing from graph');
+      steps.push({role,id,owner,line:source.line,reason,inferred});
+    }
+    for(const b of t.bindings){
+      add('Repository',b.target,b.default,
+        'Kurucuda '+b.default.param+' parametresi verilmezse '+nodes[ids.get(b.default.implementation)].name+' seçilir.',true);
+    }
+    add('Servis',t.endpoint.target,t.endpoint,'Repository isteği bu servis metoduna iletiyor.');
+    add('Servis kaydı',t.service[2].implementation,t.service[2],'Varsayılan servis kaydı bu sınıfa işaret ediyor.',true);
+    add('Ağ katmanı',t.network.owner,t.network,'Bu metot istek türünü '+t.verb+' olarak belirliyor.');
+    add('API hedefi',t.literal?.owner??t.endpoint.owner,t.literal??t.endpoint,
+      'Koddan çıkarılan olası hedef. Ağ isteği gönderilmedi.');
+    return {origins:originsWithSource,steps,api:t.verb+' '+t.path};
+  }
   const flows = traces.map((t,i)=>{
     if(!ids.has(t.entry)) throw Error('Trace entry missing from graph');
     const refs = new Set();
@@ -32,7 +58,7 @@ export function dashboard(graph, traces, cards) {
       caller:ids.get(b.call.owner),abstract:ids.get(b.call.target),target:ids.get(b.target),
       owner:ids.get(b.default.owner),line:b.default.line
     })).filter(b=>[b.caller,b.abstract,b.target,b.owner].every(Number.isInteger));
-    return {defaults,constructed:t.constructors.length>0,summary:[t.verb,t.path].filter(Boolean).join(' '),...cards[i],entry:ids.get(t.entry),refs:[...refs],
+    return {tour:walkthrough(t),defaults,constructed:t.constructors.length>0,summary:[t.verb,t.path].filter(Boolean).join(' '),...cards[i],entry:ids.get(t.entry),refs:[...refs],
       routes:t.ui.filter(h=>h.kind==='route').map(h=>ids.get(h.type))};
   });
   const isPage=i=>nodes[i]?.kind==='class' && /(Page|Screen)$/.test(nodes[i].name);

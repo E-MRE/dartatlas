@@ -104,7 +104,7 @@ test('switching tabs retains search and exact identity even on empty results',()
     }};
   const context=vm.createContext({document,window:{scrollTo(){}}});
   const run=code=>vm.runInContext(code,context);
-  run(source('model.js')+'\n'+source('app.js'));
+  run(source('model.js')+'\n'+source('player.js')+'\n'+source('app.js'));
   for(const [query,id,counts] of [['Other.save',4,[1,0,1,0]],['Store',1,[1,1,0,1]],['/items',3,[0,1,0,1]]]){
     run("input.value="+JSON.stringify(query)+";suggestions();results.children[0].click()");
     counts.forEach((count,i)=>{
@@ -130,4 +130,73 @@ test('module dependencies group external imports and retain each source location
   assert.equal(deps[0].evidence.length,2);
   assert.equal(m.dependencies(0).length,2);
   assert.equal(m.dependencies('lib').length,0);
+});
+
+test('walkthrough pairs each UI call site with its own origin and keeps defaults inferred',()=>{
+  const trace={entry:'one',ui:[],constructors:[],tests:[],verb:'POST',path:'/store',
+    origins:[
+      {call:{from:'field',line:12},path:[route,{type:'page'}]},
+      {call:{from:'two',line:23},path:[]}
+    ],
+    bindings:[{call:{owner:'one',target:'two'},target:'two',
+      default:{owner:'one',implementation:'b',param:'repository',line:30}}],
+    endpoint:{owner:'two',target:'one',line:31},network:{owner:'one',line:48},
+    service:[{},{},{owner:'two',implementation:'a',line:40}]};
+  const {tour}=dashboard(graph,[trace],[]).flows[0];
+  assert.equal(tour.origins[0].page,7);
+  assert.equal(tour.origins[0].route,'/store');
+  assert.equal(tour.origins[1].page,undefined);
+  assert.equal(tour.origins[1].line,23);
+  assert.equal(tour.steps[0].inferred,true);
+  assert.equal(tour.steps[0].line,30);
+  assert.equal(tour.api,'POST /store');
+  const old=dashboard(graph,[{...trace,origins:undefined,ui:[{kind:'calls',from:'two',line:23}]}],[]);
+  assert.equal(old.flows[0].tour.origins[0].caller,4);
+  assert.equal(data.flows[0].tour,null);
+});
+
+test('playback pauses on manual navigation, respects reduced motion and restores the graph',()=>{
+  const ids=new Map(),events=new Map(),pending=new Set();
+  const el=()=>({children:[],classList:{toggle(){}},setAttribute(){},scrollTo(){},focus(){},
+    get childNodes(){return this.children},
+    getBoundingClientRect(){return {top:0,bottom:1}},
+    append(...items){this.children.push(...items)},
+    replaceChildren(...items){this.children=items},
+    click(){if(!this.disabled)this.onclick()}});
+  const $=id=>{if(!ids.has(id))ids.set(id,el());return ids.get(id)};
+  const side=$('aside'),viewport=$('#viewport'),original=el();
+  side.append(original);
+  let reduced=false;
+  const tour={origins:[{caller:2,line:24}],steps:[{owner:1,id:1,role:'API hedefi',line:32}],api:'POST /store'};
+  const context=vm.createContext({$,el,side,viewport,selected:3,nodes:data.nodes,flows:[{tour,entry:3}],view:2,
+    name:String,loc:String,input:el(),expanded:new Set(),fit(){},select(){},
+    window:{matchMedia:()=>({matches:reduced})},document:{addEventListener:(k,v)=>events.set(k,v)},
+    setTimeout:fn=>{pending.add(fn);return fn},clearTimeout:fn=>pending.delete(fn),
+    btn:(label,fn)=>Object.assign(el(),{onclick:fn,textContent:label})});
+  const player=vm.runInContext(source('player.js')+';createPlayer()',context);
+  player.update();
+  $('#launch').click();
+  assert.equal(pending.size,1);
+  $('#panel').click();
+  assert.equal(side.hidden,true);
+  events.get('keydown')({key:'ArrowRight',preventDefault(){}});
+  assert.equal($('#count').textContent,'2 / 3');
+  assert.equal(pending.size,0);
+  $('#next').click();
+  assert.equal($('#next').disabled,true);
+  $('#play').click();
+  assert.equal($('#count').textContent,'1 / 3');
+  $('#exit').click();
+  assert.equal(side.children[0],original);
+  assert.equal(pending.size,0);
+  assert.equal(side.hidden,true);
+  reduced=true;
+  $('#launch').click();
+  assert.equal(pending.size,0);
+  $('#play').click();
+  assert.equal(pending.size,1);
+  context.view=3;
+  player.update();
+  assert.equal(pending.size,0);
+  assert.equal($('#player').hidden,true);
 });

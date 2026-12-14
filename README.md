@@ -34,12 +34,18 @@ dart run bin/dartatlas.dart traces .dartatlas/graph.json > .dartatlas/traces.jso
 node tool/atlas.mjs .dartatlas/graph.json .dartatlas/maps MyProject .dartatlas/traces.json
 ```
 
-For plain Dart omit `--flutter`, the traces command and the final traces argument. Use a fresh output directory each time. Open `.dartatlas/maps/index.html` locally. Select a node to refocus, use + to expand its branch, drag blank space to pan and use the breadcrumb or back arrow to return. Search selects a declaration by identity. Text stays in the box without filtering away related symbols. Reloading resets selection.
+For plain Dart omit `--flutter`, the traces command and the final traces argument. Use a fresh output directory each time. Open `.dartatlas/maps/index.html` locally. Select a node to refocus, use + to expand its branch, drag blank space to pan and use the breadcrumb or back arrow to return. Search selects a declaration by identity. Text stays in the box without filtering away related symbols. The panel icon next to **Başa dön** toggles the inspector while preserving the graph. The ellipsis expands long paths. Reloading resets selection.
 
 - **Mimari** starts at the project root. Folder and file selections can switch between containment and grouped project imports. Counts refer to import sites. File paths are structural groupings and carry no inferred business meaning.
 - **Ekranlar** groups AutoRoute records by route class. Where no routes resolve, Page/Screen class names supply candidates. Evidence may follow createState, mixins, base classes and local View construction. A constructed destination may never be visited. Dynamic navigation, nested widgets and custom routing may be missed.
 - **Akışlar** follows project-local calls, creations and method references. These branches are possible dependencies, without execution order or branch conditions. A class or folder summarizes outward edges. Optional Flutter request candidates annotate the graph. Dashed defaults depend on the calling context and stay out of impact calculations.
 - **Etki analizi** walks incoming edges and retains one shortest path per consumer. Multiple references in the same declaration are grouped with source lines. A test main can contain many cases. Transitive impact does not predict a failing test or compilation error.
+
+### Guided request paths
+
+In **Akışlar**, select a detected entry and press **Akışı oynat**. The origin menu distinguishes call sites, including separate views calling the same method. Regenerate traces to retain the page associated with each call site. Older traces can still show callers. With multiple operations, choose a path and press play. Playback pauses after manual steps, when the tab becomes hidden, or on initial load with reduced motion. Use the arrow buttons or Left/Right keys, click a step, or press Escape to return. Source links select the owning declaration on the graph.
+
+Playback illustrates static Flutter request candidates only. It never runs the target application or sends a request. A missing candidate leaves the ordinary graph available.
 
 ## Optional Floorplan export
 
