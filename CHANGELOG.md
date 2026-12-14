@@ -1,0 +1,9 @@
+## 0.1.0-dev.2
+
+- Generate a standalone offline map directly from the CLI or a global path installation.
+- Detect the nearest package, infer Flutter hints and preserve the last complete default map.
+- Switch between Turkish and English and explore a fictional bookshop with `--demo`.
+
+## 0.1.0-dev.1
+
+- Initial static graph, impact analysis, screen evidence, guided requests and interactive path exploration.

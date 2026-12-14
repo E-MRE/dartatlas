@@ -5,11 +5,11 @@ function createPlayer(){
   let options=[],steps=[],index=0,timer=null,returnFocus,previous,active=false;
   const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const questions={
-    Ekran:'İşlem nereden başlıyor?',Çağıran:'Çağrı nereden geliyor?',
-    'Durum yönetimi':'İşlemi hangi metot üstleniyor?',
-    Repository:'Hangi repository kullanılıyor?',Servis:'İstek hangi servise gidiyor?',
-    'Servis kaydı':'Servisin karşılığı nasıl bulunuyor?',
-    'Ağ katmanı':'İstek nasıl gönderiliyor?', 'API hedefi':'İsteğin hedefi ne?'
+    Ekran:ui('İşlem nereden başlıyor?','Where does it start?'),Çağıran:ui('Çağrı nereden geliyor?','Where is the call made?'),
+    'Durum yönetimi':ui('İşlemi hangi metot üstleniyor?','Which method handles the action?'),
+    Repository:ui('Hangi repository kullanılıyor?','Which repository is used?'),Servis:ui('İstek hangi servise gidiyor?','Which service receives the request?'),
+    'Servis kaydı':ui('Servisin karşılığı nasıl bulunuyor?','How is the service resolved?'),
+    'Ağ katmanı':ui('İstek nasıl gönderiliyor?','How is the request sent?'), 'API hedefi':ui('İsteğin hedefi ne?','Where is the request sent?')
   };
   function title(text){
     const b=el('b');
@@ -26,13 +26,13 @@ function createPlayer(){
     side.hidden=!side.hidden;
     $('main').classList.toggle('wide',side.hidden);
     panel.setAttribute('aria-expanded',!side.hidden);
-    panel.title=side.hidden?'Ayrıntı panelini aç':'Ayrıntı panelini daralt';
+    panel.title=side.hidden?ui('Ayrıntı panelini aç','Open details panel'):ui('Ayrıntı panelini daralt','Collapse details panel');
     panel.setAttribute('aria-label',panel.title);
     if(active)focusStep(false);
   };
   function stop(){
     clearTimeout(timer);timer=null;
-    play.textContent=index===steps.length-1?'↻ Tekrar oynat':'▶ Oynat';
+    play.textContent=index===steps.length-1?ui('↻ Tekrar oynat','↻ Replay'):ui('▶ Oynat','▶ Play');
   }
   function close(restore=true){
     if(!active)return;
@@ -60,8 +60,8 @@ function createPlayer(){
     });
     const info=$('#explanation');
     const source=btn(loc(current.owner,current.line)+' ↗',()=>select(current.owner),'code source');
-    source.title='Kaynak tanımını haritada aç';
-    info.replaceChildren(el('span',current.inferred?'Olası bağlantı':'Kaynakta görüldü','tag'),
+    source.title=ui('Kaynak tanımını haritada aç','Show source declaration on map');
+    info.replaceChildren(el('span',current.inferred?ui('Olası bağlantı','Inferred link'):ui('Kaynakta görüldü','Found in source'),'tag'),
       el('h2',current.heading||questions[current.role]),el('p',current.reason),source);
     for(const [i,b] of [...$('#playlist').children].entries()){
       b.setAttribute('aria-current',i===index?'step':'false');
@@ -72,7 +72,7 @@ function createPlayer(){
     }
     focusStep(true);
     if(auto&&!next.disabled){
-      play.textContent='Ⅱ Duraklat';
+      play.textContent=ui('Ⅱ Duraklat','Ⅱ Pause');
       timer=setTimeout(()=>move(index+1,true),3400);
     }
   }
@@ -87,24 +87,24 @@ function createPlayer(){
     const entry=f.entry;
     steps=[
       {role:o.page!=null?'Ekran':'Çağıran',title:name(o.page??o.caller),owner:o.caller,line:o.line,
-        reason:(o.route?o.route+' · ':'')+name(o.caller)+' üzerinden çağrı yapılıyor.',inferred:o.page!=null},
+        reason:(o.route?o.route+' · ':'')+name(o.caller)+ui(' üzerinden çağrı yapılıyor.',' makes this call.'),inferred:o.page!=null},
       {role:'Durum yönetimi',title:name(entry),owner:entry,line:nodes[entry].line,
-        reason:f.constructed?'Ekran bu metodu çağırıyor. Sonraki adımda veri kaynağına geçiliyor.':'Cubit çağrısı bulundu. Hangi kurucuyla oluşturulduğu doğrulanamadı.'},
+        reason:f.constructed?ui('Ekran bu metodu çağırıyor. Sonraki adımda veri kaynağına geçiliyor.','The screen calls this method. The next step shows the data source.'):ui('Cubit çağrısı bulundu. Hangi kurucuyla oluşturulduğu doğrulanamadı.','Cubit call found. The constructor could not be verified.')},
       ...f.tour.steps.map(s=>({...s,title:s.role==='API hedefi'?f.tour.api:name(s.id)}))
     ];
     showSteps(auto);
   }
   function showSteps(auto){
     const playlist=el('div');playlist.id='playlist';
-    side.replaceChildren(el('span','Statik analiz','tag'),el('h1','Akış adımları'),
-      el('p','Kesikli çizgiler olası bağlantıları gösterir. Çalışma sırası uygulamada değişebilir.'),playlist);
+    side.replaceChildren(el('span',ui('Statik analiz','Static analysis'),'tag'),el('h1',ui('Akış adımları','Flow steps')),
+      el('p',ui('Kesikli çizgiler olası bağlantıları gösterir. Çalışma sırası uygulamada değişebilir.','Dashed lines indicate possible links. Runtime order may differ.')),playlist);
     track.replaceChildren();
     steps.forEach((s,i)=>{
       const card=btn('',()=>move(i),'station'+(s.inferred?' guess':''));
-      card.append(el('span',(i+1)+' · '+s.role),title(s.title));
+      card.append(el('span',(i+1)+' · '+roleLabel(s.role)),title(s.title));
       track.append(card);
       const row=btn('',()=>move(i));
-      row.append(el('span',(i+1)+' · '+s.role),title(s.title));
+      row.append(el('span',(i+1)+' · '+roleLabel(s.role)),title(s.title));
       playlist.append(row);
     });
     side.scrollTop=0;
@@ -141,14 +141,14 @@ function createPlayer(){
     close(false);
     const choices=view===2?candidates(selected):[];
     launch.hidden=!choices.length;
-    launch.textContent=new Set(choices.map(x=>x.f.entry)).size>1?'Akış seç':'▶ Akışı oynat';
+    launch.textContent=new Set(choices.map(x=>x.f.entry)).size>1?ui('Akış seç','Choose flow'):ui('▶ Akışı oynat','▶ Play flow');
     launch.onclick=()=>open(choices);
   }
   function link(f){
     const choices=candidates(null,[f]);
     if(!choices.length)return;
-    const b=btn('▶ Oynat',()=>open(choices),'inlinePlay');
-    b.setAttribute('aria-label',name(f.entry)+' akışını oynat');
+    const b=btn(ui('▶ Oynat','▶ Play'),()=>open(choices),'inlinePlay');
+    b.setAttribute('aria-label',name(f.entry)+ui(' akışını oynat',' · play flow'));
     side.append(b);
   }
   origin.onchange=()=>choose(false);

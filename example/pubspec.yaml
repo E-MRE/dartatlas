@@ -1,0 +1,5 @@
+name: atlas_bookshop
+description: A fictional bookshop for exploring DartAtlas without network access.
+publish_to: none
+environment:
+  sdk: ^3.11.0

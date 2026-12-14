@@ -1,13 +1,19 @@
 const $=s=>document.querySelector(s);
-const data=JSON.parse($('#data').textContent);
-const {nodes,edges,screens,flows,estimated,routeCount,fallback,project='Proje'}=data;
+function readSnapshot(){
+  const raw=JSON.parse($('#data').textContent);
+  if(!raw.graph)return raw;
+  return {...dashboard(raw.graph,raw.traces,[],ui),project:raw.project};
+}
+localizeViewer();
+const data=readSnapshot();
+const {nodes,edges,screens,flows,estimated,routeCount,fallback,project=ui('Proje','Project')}=data;
 const m=atlasModel(data);
 const tabs=[...document.querySelectorAll('nav button')];
 const tree=$('#tree'), viewport=$('#viewport'), side=$('aside'), input=$('input'), results=$('#results');
-const kinds={file:'Dosya',class:'Sınıf',method:'Metot',field:'Alan',getter:'Okuyucu',setter:'Yazıcı',constructor:'Kurucu',function:'Fonksiyon',enum:'Enum',variable:'Değişken',extension:'Uzantı',mixin:'Mixin'};
-const verbs={calls:'Çağrı',references:'Metot referansı',creates:'Oluşturma',reads:'Okuma',writes:'Yazma',imports:'İçe aktarma',extends:'Kalıtım',implements:'Arayüz',with:'Mixin',default:'Varsayılan uygulama'};
-const fmt=n=>n.toLocaleString('tr-TR');
-const kind=id=>typeof id==='string'?'Klasör':kinds[nodes[id].kind]||nodes[id].kind;
+const kinds={file:ui('Dosya','File'),class:ui('Sınıf','Class'),method:ui('Metot','Method'),field:ui('Alan','Field'),getter:ui('Okuyucu','Getter'),setter:ui('Yazıcı','Setter'),constructor:ui('Kurucu','Constructor'),function:ui('Fonksiyon','Function'),enum:'Enum',variable:ui('Değişken','Variable'),extension:ui('Uzantı','Extension'),mixin:'Mixin'};
+const verbs={calls:ui('Çağrı','Call'),references:ui('Metot referansı','Method reference'),creates:ui('Oluşturma','Creation'),reads:ui('Okuma','Read'),writes:ui('Yazma','Write'),imports:ui('İçe aktarma','Import'),extends:ui('Kalıtım','Extends'),implements:ui('Arayüz','Implements'),with:'Mixin',default:ui('Varsayılan uygulama','Default implementation')};
+const fmt=n=>n.toLocaleString(ui('tr-TR','en-US'));
+const kind=id=>typeof id==='string'?ui('Klasör','Folder'):kinds[nodes[id].kind]||nodes[id].kind;
 const loc=(i,line=nodes[i].line)=>m.path(i)+' · '+line;
 const name=id=>id===null?project:m.label(id);
 const historyStack=[];
@@ -48,7 +54,7 @@ function refresh(){
   toggle.hidden=view!==0||!(typeof selected==='string'||nodes[selected]?.kind==='file');
   if(toggle.hidden)dependencies=false;
   toggle.setAttribute('aria-pressed',dependencies);
-  toggle.textContent=dependencies?'Yapıya dön':'Bağımlılıkları göster';
+  toggle.textContent=dependencies?ui('Yapıya dön','Back to structure'):ui('Bağımlılıkları göster','Show dependencies');
   reverse=view===3&&selected!==null?m.impact(selected):null;
   if(reverse && reverse.size<=7 && viewport.clientWidth>850){
     reverse.get(selected).forEach((x,i)=>{if(reverse.get(x.id)?.length)expanded.add('r-'+i)});
@@ -75,7 +81,7 @@ function refresh(){
       if(!full && trail.length>keep+2 && i>0 && i<trail.length-keep){
         if(i===1){
           const more=btn('…',()=>breadcrumb(true),'ellipsis');
-          more.title='Tam yolu göster';
+          more.title=ui('Tam yolu göster','Show full path');
           more.setAttribute('aria-label',more.title);
           crumbs.append(' / ',more);
         }
@@ -99,13 +105,13 @@ function suggestions(){
   results.replaceChildren();
   if(!input.value.trim())return;
   const ids=m.search(input.value).filter(i=>i!==selected);
-  if(!ids.length)results.append(el('p','Başka eşleşme yok.'));
+  if(!ids.length)results.append(el('p',ui('Başka eşleşme yok.','No other matches.')));
   let offset=0;
   function more(){
     results.querySelector('.more')?.remove();
     for(const i of ids.slice(offset,offset+30))results.append(choice(i,kind(i)+' · '+loc(i)));
     offset+=30;
-    if(offset<ids.length)results.append(btn('Daha fazla göster',more,'more'));
+    if(offset<ids.length)results.append(btn(ui('Daha fazla göster','Show more'),more,'more'));
   }
   more();
 }
@@ -149,23 +155,23 @@ function relations(id){
 function desc(item){
   const {id,evidence,route,start}=item;
   if(item.walk)return item.detail;
-  if(item.dependency)return fmt(evidence.length)+' içe aktarma';
-  if(item.inferred)return 'Kurucu · satır '+evidence[0][3];
-  if(route)return route===name(id)?'Sınıf adına göre':route;
+  if(item.dependency)return quantity(evidence.length,'içe aktarma','imports');
+  if(item.inferred)return ui('Kurucu · satır ','Constructor · line ')+evidence[0][3];
+  if(route)return route===name(id)?ui('Sınıf adına göre','Based on class name'):route;
   if(evidence?.length){
     const types=[...new Set(evidence.map(e=>verbs[e[2]]))].join(' · ');
-    return types+' · '+(evidence.length===1?'satır '+evidence[0][3]:evidence.length+' bağlantı');
+    return types+' · '+(evidence.length===1?ui('satır ','line ')+evidence[0][3]:quantity(evidence.length,'bağlantı','links'));
   }
-  if(start)return view===3?m.incoming.get(id).length+' gelen bağlantı':m.path(id).split('/').pop();
-  if(typeof id==='string')return fmt(m.contents.get(id).length)+' dosya';
+  if(start)return view===3?quantity(m.incoming.get(id).length,'gelen bağlantı','incoming links'):m.path(id).split('/').pop();
+  if(typeof id==='string')return quantity(m.contents.get(id).length,'dosya','files');
   const count=m.members(id).length;
-  return count?count+' tanım':nodes[id].errors?'Analiz hatası':'Satır '+nodes[id].line;
+  return count?quantity(count,'tanım','declarations'):nodes[id].errors?ui('Analiz hatası','Analysis error'):ui('Satır ','Line ')+nodes[id].line;
 }
 function empty(){
-  return [dependencies?'Kapsam dışındaki bir proje dosyasına aktarım yok.':'Alt tanım veya doğrudan bağlantı yok.',
-    screens.length?'Bu seçimle ilişkili ekran veya olası hedef saptanamadı.':'Rota veya Page / Screen sınıfı bulunamadı.',
-    'Proje içinde çözümlenmiş çağrı, kurucu veya metot referansı bulunamadı.',
-    'Gelen bağlantı bulunamadı. Dinamik kullanımlar gözden kaçabilir.'][view];
+  return [dependencies?ui('Kapsam dışındaki bir proje dosyasına aktarım yok.','No imports from outside this selection.'):ui('Alt tanım veya doğrudan bağlantı yok.','No nested declarations or direct links.'),
+    screens.length?ui('Bu seçimle ilişkili ekran veya olası hedef saptanamadı.','No related screens or destinations found.'):ui('Rota veya Page / Screen sınıfı bulunamadı.','No routes or Page / Screen classes found.'),
+    ui('Proje içinde çözümlenmiş çağrı, kurucu veya metot referansı bulunamadı.','No resolved calls, constructors or method references in this project.'),
+    ui('Gelen bağlantı bulunamadı. Dinamik kullanımlar gözden kaçabilir.','No incoming links found. Dynamic uses may be missing.')][view];
 }
 function branch(item,key,ancestors,children){
   const root=key==='r',id=item.id,cycle=ancestors.has(id);
@@ -173,11 +179,11 @@ function branch(item,key,ancestors,children){
   const cls=typeof id==='number'?(m.path(id).startsWith('test/')?'test':nodes[id].kind):'folder';
   const card=el('div',null,'node '+(root?'root':cls));
   const face=btn('',()=>root?fit():item.walk?explorer.advance(item):select(id));
-  const caption=item.walk?item.caption:cls==='test'?'Test · '+kind(id):item.inferred?'Olası varsayılan':root?(id===null?'Proje':kind(id)):cycle?'Döngü':item.association?'İlgili ekran':item.link?'Olası hedef':kind(id);
+  const caption=item.walk?item.caption:cls==='test'?'Test · '+kind(id):item.inferred?ui('Olası varsayılan','Possible default'):root?(id===null?ui('Proje','Project'):kind(id)):cycle?ui('Döngü','Cycle'):item.association?ui('İlgili ekran','Related screen'):item.link?ui('Olası hedef','Possible destination'):kind(id);
   const title=el('b');
   name(id).split(/(?<=\.)/).forEach((part,i)=>{if(i)title.append(el('wbr'));title.append(part)});
   face.append(el('span',caption,'badge'),title,el('small',root?$('#caption').textContent.split(' · ').at(-1):desc(item)));
-  face.title=root?'Haritayı sığdır':typeof id==='string'?id:loc(id);
+  face.title=root?ui('Haritayı sığdır','Fit map'):typeof id==='string'?id:loc(id);
   card.append(face);
   if(!root&&!item.start&&!item.association)box.append(el('i',null,'arrow'));
   box.append(card);
@@ -193,7 +199,7 @@ function branch(item,key,ancestors,children){
         if(open)expanded.delete(key);else expanded.add(key);
         render(false,key);
       },'expand');
-      toggle.setAttribute('aria-label',name(id)+(open?' dalını kapat':' dalını aç'));
+      toggle.setAttribute('aria-label',name(id)+(open?ui(' dalını kapat',' · collapse branch'):ui(' dalını aç',' · expand branch')));
       toggle.setAttribute('aria-expanded',open);
       card.append(toggle);
       if(open){
@@ -217,7 +223,7 @@ function branch(item,key,ancestors,children){
       for(const delta of [-size,size]){
         const b=btn(delta<0?'‹':'›',()=>{offsets.set(key,offset+delta);if(explorer.active())explorer.draw();else render(false,key)});
         b.disabled=offset+delta<0||offset+delta>=children.length;
-        b.setAttribute('aria-label',delta<0?'Önceki grup':'Sonraki grup');
+        b.setAttribute('aria-label',delta<0?ui('Önceki grup','Previous group'):ui('Sonraki grup','Next group'));
         if(delta>0)pager.append((offset+1)+'–'+Math.min(offset+size,children.length)+' / '+fmt(children.length));
         pager.append(b);
       }
@@ -230,14 +236,14 @@ function branch(item,key,ancestors,children){
 function render(reset,key){
   const items=relations(selected);
   const home=selected===null;
-  const captions=home?['Proje yapısı','Ekran dizini','İşleme başlamak için bir metot seç','Bir tanım seç · Gelen bağlantı sayısına göre']:
-    ['Alt tanımlar','Ekran ilişkileri','İleri yönde statik ilişkiler','Geriye doğru olası etkiler'];
-  if(dependencies)captions[0]='Proje içi bağımlılıklar';
-  if(items[0]?.leaf)captions[0]='Doğrudan kod bağlantıları';
-  const counts=reverse?items.length+' doğrudan, '+(reverse.size-1-items.length)+' dolaylı':fmt(items.length)+' '+(home?['öğe','ekran','başlangıç','tanım'][view]:['öğe','ekran','hedef','tanım'][view]);
+  const captions=home?[ui('Proje yapısı','Project structure'),ui('Ekran dizini','Screen index'),ui('İşleme başlamak için bir metot seç','Select a method to start'),ui('Bir tanım seç · Gelen bağlantı sayısına göre','Choose a declaration · Sorted by incoming links')]:
+    [ui('Alt tanımlar','Nested declarations'),ui('Ekran ilişkileri','Screen relationships'),ui('İleri yönde statik ilişkiler','Outgoing static links'),ui('Geriye doğru olası etkiler','Potential impact upstream')];
+  if(dependencies)captions[0]=ui('Proje içi bağımlılıklar','Project dependencies');
+  if(items[0]?.leaf)captions[0]=ui('Doğrudan kod bağlantıları','Direct code links');
+  const counts=reverse?items.length+ui(' doğrudan, ',' direct, ')+(reverse.size-1-items.length)+ui(' dolaylı',' indirect'):fmt(items.length)+' '+countLabel(items.length,(home?[ui('öğe','items'),ui('ekran','screens'),ui('başlangıç','entry points'),ui('tanım','declarations')][view]:[ui('öğe','items'),ui('ekran','screens'),ui('hedef','targets'),ui('tanım','declarations')][view]));
   $('#caption').textContent=captions[view]+' · '+counts;
-  $('#legend').textContent=['İçerir','Kesikli çizgi · Olası ilişki','Çağrı, kurucu veya referans','Oklar bağımlılığı gösterir'][view];
-  if(dependencies||items[0]?.leaf)$('#legend').textContent='Oklar kod bağımlılığını gösterir';
+  $('#legend').textContent=[ui('İçerir','Contains'),ui('Kesikli çizgi · Olası ilişki','Dashed line · Possible link'),ui('Çağrı, kurucu veya referans','Call, constructor or reference'),ui('Oklar bağımlılığı gösterir','Arrows point to dependencies')][view];
+  if(dependencies||items[0]?.leaf)$('#legend').textContent=ui('Oklar kod bağımlılığını gösterir','Arrows point to code dependencies');
   tree.className=reverse?'reverse':view===1?'possible':'';
   tree.replaceChildren(branch({id:selected},'r',new Set(),items));
   if(reset){
@@ -275,7 +281,7 @@ function note(text){side.append(el('p',text))}
 function stats(pairs){
   const row=el('div',null,'row');
   for(const [label,n] of pairs){
-    const cell=el('div',null,'stat');cell.append(el('b',fmt(n)),el('small',label));row.append(cell);
+    const cell=el('div',null,'stat');cell.append(el('b',fmt(n)),el('small',countLabel(n,label)));row.append(cell);
   }
   side.append(row);
 }
@@ -292,7 +298,7 @@ function list(items,draw,parent=side){
     for(const item of items.slice(offset,offset+12))draw(item);
     offset+=12;
     if(items.length>offset){
-      const more=btn('Devamını göster ('+fmt(items.length-offset)+')',()=>{more.remove();add()});
+      const more=btn(ui('Devamını göster (','Show more (')+fmt(items.length-offset)+')',()=>{more.remove();add()});
       parent.append(more);
     }
   }
@@ -305,7 +311,7 @@ function details(title,evidence,open=false){
 }
 function external(filename){
   if(!/^map-\d+\.html$/.test(filename))return;
-  const link=el('a','Floorplan’da aç ↗');
+  const link=el('a',ui('Floorplan’da aç ↗','Open in Floorplan ↗'));
   link.href=filename;link.target='_blank';link.rel='noopener noreferrer';side.append(link);
 }
 function imports(id){
@@ -323,100 +329,108 @@ function imports(id){
       groups.get(key).sites.push(e);
     }
   }
-  section(id===null?'Klasörler arası bağımlılıklar':'Dışarıdan alınan proje dosyaları');
-  if(!groups.size)note('Bu kapsamda proje içi aktarım bulunamadı.');
+  section(id===null?ui('Klasörler arası bağımlılıklar','Cross-folder dependencies'):ui('Dışarıdan alınan proje dosyaları','Imported project files'));
+  if(!groups.size)note(ui('Bu kapsamda proje içi aktarım bulunamadı.','No project imports in this selection.'));
   list([...groups.values()].sort((a,b)=>b.sites.length-a.sites.length),g=>{
     if(id===null)details(g.key+' · '+fmt(g.sites.length),g.sites);
-    else side.append(choice(g.sites[0][1],g.key+' · '+g.sites.length+' aktarım'));
+    else side.append(choice(g.sites[0][1],g.key+' · '+quantity(g.sites.length,'aktarım','imports')));
   });
 }
 function inspect(items){
   side.replaceChildren();
   const id=selected,home=id===null;
-  side.append(el('span',home?'Genel bakış':kind(id),'tag'));
+  side.append(el('span',home?ui('Genel bakış','Overview'):kind(id),'tag'));
   if(home){
-    side.append(el('h1',['Proje özeti','Ekranlar nasıl bağlı?','Kod nereye gider?','Kimler kullanıyor?'][view]));
-    if(fileErrors.length)note(fileErrors.length+' dosyada analiz hatası var. Sonuçlar eksik olabilir.');
+    side.append(el('h1',[ui('Proje özeti','Project overview'),ui('Ekranlar nasıl bağlı?','How are screens connected?'),ui('Kod nereye gider?','Where does the code lead?'),ui('Kimler kullanıyor?','Who uses this?')][view]));
+    if(fileErrors.length)note(ui(fileErrors.length+' dosyada analiz hatası var. Sonuçlar eksik olabilir.','Files with analysis errors · '+fileErrors.length+'. Results may be incomplete.'));
     if(view===0){
-      stats([['dosya',m.files.length],['tanım',nodes.length-m.files.length],['ilişki',edges.length]]);
-      note('Bir düğüme tıklayarak odağı değiştir. + ile dalı aynı haritada aç. Boş alanı sürükleyerek gezin.');
+      stats([[ui('dosya','files'),m.files.length],[ui('tanım','declarations'),nodes.length-m.files.length],[ui('ilişki','links'),edges.length]]);
+      note(ui('Bir düğüme tıklayarak odağı değiştir. + ile dalı aynı haritada aç. Boş alanı sürükleyerek gezin.','Click a node to focus it. Expand a branch with + or drag the background to pan.'));
       if(fallback)external(fallback);
       imports(null);
     }else if(view===1){
-      stats([['rota kaydı',routeCount],['ekran',screens.length],['olası geçiş',screens.reduce((n,s)=>n+s.links.length,0)]]);
-      note(estimated?'Ekran adayları Page ve Screen son eklerine göre bulundu.':'Rotalar sınıfa göre gruplandı. Çözülemeyen sayfalarda rota tanımı gösterilir.');
-      note('Hedef oluşturulması gezinme kanıtı değildir. + ile olası hedefleri incele.');
-      list(screens,s=>side.append(choice(s.page,s.title+' · '+s.links.length+' olası hedef')));
+      stats([[ui('rota kaydı','route records'),routeCount],[ui('ekran','screens'),screens.length],[ui('olası geçiş','possible transitions'),screens.reduce((n,s)=>n+s.links.length,0)]]);
+      note(estimated?ui('Ekran adayları Page ve Screen son eklerine göre bulundu.','Screen candidates were identified by the Page and Screen suffixes.'):ui('Rotalar sınıfa göre gruplandı. Çözülemeyen sayfalarda rota tanımı gösterilir.','Routes are grouped by class. Unresolved pages show their route declaration.'));
+      note(ui('Hedef oluşturulması gezinme kanıtı değildir. + ile olası hedefleri incele.','Creating a destination does not guarantee navigation. Use + to explore possible destinations.'));
+      list(screens,s=>side.append(choice(s.page,s.title+' · '+quantity(s.links.length,'olası hedef','possible destinations'))));
     }else if(view===2){
-      note('Haritadan veya aramadan bir başlangıç seç. Keşfet ile dalları kendin izle ya da Hedef seç ile bir yol bul.');
-      section('API adayları · '+flows.length);
-      if(!flows.length)note('Hazır API yolu bulunamadı. İzlediğin kod yolunu yine de oynatabilirsin.');
+      note(ui('Haritadan veya aramadan bir başlangıç seç. Keşfet ile dalları kendin izle ya da Hedef seç ile bir yol bul.','Pick a starting point on the map or in search. Explore branches or choose a target to find a path.'));
+      section(ui('API adayları · ','API candidates · ')+flows.length);
+      if(!flows.length)note(ui('Hazır API yolu bulunamadı. İzlediğin kod yolunu yine de oynatabilirsin.','No guided API paths found. You can still replay a path you explore.'));
       list(flows,f=>{side.append(choice(f.entry,f.summary));player.link(f)});
     }else{
-      note('Aramadan bir dosya, sınıf veya metot seç. Her tüketici en kısa yolda bir kez görünür. Bir bağlantı kodun bozulacağı anlamına gelmez.');
-      section('Gelen bağlantısı olan tanımlar');
+      note(ui('Aramadan bir dosya, sınıf veya metot seç. Her tüketici en kısa yolda bir kez görünür. Bir bağlantı kodun bozulacağı anlamına gelmez.','Search for a file, class or method. Each consumer appears once on a shortest path. A link does not imply breakage.'));
+      section(ui('Gelen bağlantısı olan tanımlar','Declarations with incoming links'));
       list(frequent,i=>side.append(choice(i,loc(i))));
     }
     return;
   }
-  side.append(el('h1','Seçim ayrıntıları'),el('div',typeof id==='string'?id:loc(id),'code'));
-  if(nodes[id]?.errors)note('Dosya analiz hataları nedeniyle atlandı.');
+  side.append(el('h1',ui('Seçim ayrıntıları','Selection details')),el('div',typeof id==='string'?id:loc(id),'code'));
+  if(nodes[id]?.errors)note(ui('Dosya analiz hataları nedeniyle atlandı.','Skipped due to analysis errors.'));
   if(view===0){
     if(dependencies){
-      section('İçe aktarılan dosyalar');
-      note('Bağlantı sayıları, seçimin dışındaki dosyalara yapılan içe aktarmaları gösterir.');
+      section(ui('İçe aktarılan dosyalar','Imported files'));
+      note(ui('Bağlantı sayıları, seçimin dışındaki dosyalara yapılan içe aktarmaları gösterir.','Counts show imports of files outside the selection.'));
       list(items,x=>details(name(x.id)+' · '+fmt(x.evidence.length),x.evidence));
       return;
     }
     const direct=m.neighbors(id);
-    stats([['alt tanım',m.members(id).length],['ileri hedef',direct.length]]);
+    stats([[ui('alt tanım','nested declarations'),m.members(id).length],[ui('ileri hedef','outgoing targets'),direct.length]]);
     if(typeof id==='string'||nodes[id].kind==='file')imports(id);
     else{
       const out=m.outgoing.get(id)||[];
-      section('Doğrudan kod bağlantıları · '+out.length);
-      if(!out.length)note('Bu tanımda doğrudan bağlantı bulunamadı. Akışlar sekmesi üyeleri de kapsar.');
-      list(out,([,to,k,l])=>side.append(choice(to,verbs[k]+' · satır '+l)));
+      section(ui('Doğrudan kod bağlantıları · ','Direct code links · ')+out.length);
+      if(!out.length)note(ui('Bu tanımda doğrudan bağlantı bulunamadı. Akışlar sekmesi üyeleri de kapsar.','No direct links here. Flows also includes members.'));
+      list(out,([,to,k,l])=>side.append(choice(to,verbs[k]+ui(' · satır ',' · line ')+l)));
     }
     return;
   }
   if(view===1){
     const origin=screens.find(s=>s.page===id||s.route===id);
     if(origin){
-      section('Gelen olası geçişler');
+      section(ui('Gelen olası geçişler','Potential incoming transitions'));
       const from=screens.filter(s=>s.links.includes(origin.page));
-      if(!from.length)note('Gelen geçiş saptanamadı.');
+      if(!from.length)note(ui('Gelen geçiş saptanamadı.','No incoming transitions found.'));
       for(const s of from)side.append(choice(s.page,s.title));
     }
-    note('Rota, durum sınıfı ve görünüm ilişkilerinden çıkarım yapılır. Hedefin oluşturulması geçişi garanti etmez.');
+    note(ui('Rota, durum sınıfı ve görünüm ilişkilerinden çıkarım yapılır. Hedefin oluşturulması geçişi garanti etmez.','Links are inferred from routes, state classes and views. A destination may be created without being visited.'));
   }
   if(view===2){
-    note('Keşfet ile adım adım ilerle. Hedef seç ile ulaşılabilen yolları karşılaştır.');
-    note('Çağrı sırası belirlenemez. Metot referansı, fonksiyonun başka bir yere verildiğini gösterir.');
+    note(ui('Keşfet ile adım adım ilerle. Hedef seç ile ulaşılabilen yolları karşılaştır.','Explore step by step or choose a target to compare available paths.'));
+    note(ui('Çağrı sırası belirlenemez. Metot referansı, fonksiyonun başka bir yere verildiğini gösterir.','Call order is unknown. A reference means the method is passed as a value.'));
     for(const f of flows.filter(f=>f.entry===id||nodes[f.entry].parent===id)){
-      section('Olası API isteği');
+      section(ui('Olası API isteği','Possible API request'));
       note(f.summary);
-      if(!f.constructed)note('Kurucu seçimi doğrulanamadı.');
+      if(!f.constructed)note(ui('Kurucu seçimi doğrulanamadı.','Constructor choice could not be verified.'));
       for(const b of f.defaults){
-        details('Varsayılan · '+name(b.target),[[b.owner,b.target,'default',b.line]]);
+        details(ui('Varsayılan · ','Default · ')+name(b.target),[[b.owner,b.target,'default',b.line]]);
       }
       external(f.filename);
     }
   }
   if(view===3){
     const all=[...reverse.keys()].slice(1);
-    stats([['doğrudan',items.length],['dolaylı',all.length-items.length],['test tanımı',all.filter(i=>m.path(i).startsWith('test/')).length]]);
-    note((nodes[id]?.kind==='file'?'Dosyada içe aktarmalar izlenir. ':'')+'Her tanım için en kısa yol gösterilir. Dinamik çağrılar eksik olabilir.');
+    stats([[ui('doğrudan','direct'),items.length],[ui('dolaylı','indirect'),all.length-items.length],[ui('test tanımı','test declarations'),all.filter(i=>m.path(i).startsWith('test/')).length]]);
+    note((nodes[id]?.kind==='file'?ui('Dosyada içe aktarmalar izlenir. ','Files follow imports. '):'')+ui('Her tanım için en kısa yol gösterilir. Dinamik çağrılar eksik olabilir.','A shortest path is shown for each declaration. Dynamic calls may be missing.'));
   }
-  section('Bağlantı dayanakları');
+  section(ui('Bağlantı dayanakları','Link evidence'));
   if(!items.length)note(empty());
   list(items,({id:other,evidence,route})=>{
     side.append(choice(other,route));
-    if(evidence?.length)details(view===1?'İlişki yolu':evidence.length+' kaynak konumu',evidence,items.length<=3);
-    else note('Sayfa veya rota ile ilişkilendirildi. Doğrudan çağrı yolu bulunamadı.');
+    if(evidence?.length)details(view===1?ui('İlişki yolu','Relationship path'):quantity(evidence.length,'kaynak konumu','source locations'),evidence,items.length<=3);
+    else note(ui('Sayfa veya rota ile ilişkilendirildi. Doğrudan çağrı yolu bulunamadı.','Related to a page or route. No direct call path found.'));
   });
   if(view===3&&reverse.size>items.length+1){
-    section('Dolaylı etkiler');
+    section(ui('Dolaylı etkiler','Indirect impact'));
     list([...reverse.values()].slice(1).flat(),x=>details(name(x.id)+' → '+name(x.evidence[0][1]),x.evidence));
   }
+}
+// Restore the selection once after a language switch.
+if(typeof history!=='undefined' && history.state){
+  const saved=history.state;
+  history.replaceState(null,'');
+  if(tabs[saved.view])view=saved.view;
+  if(nodes[saved.selected]||m.contents.has(saved.selected))selected=saved.selected;
+  input.value=saved.query||'';
 }
 refresh();

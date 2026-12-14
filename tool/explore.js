@@ -5,9 +5,9 @@ function createExplorer(player){
   const start=$('#explore'),target=$('#target'),bar=$('#walk'),local=$('#local');
   const undo=$('#undo'),forward=$('#forward'),replay=$('#replay');
   const dialog=$('#destinations'),search=$('#findtarget'),results=$('#routes');
-  const types={calls:'Çağrılar',creates:'Oluşturmalar',references:'Referanslar',default:'Varsayılanlar',member:'Üyeler',screen:'Ekranlar'};
-  const roles={calls:'Metot çağrısı',creates:'Nesne oluşturma',references:'Metot referansı',
-    default:'Varsayılan uygulama',member:'Üye',screen:'Ekran bağlantısı'};
+  const types={calls:ui('Çağrılar','Calls'),creates:ui('Oluşturmalar','Creations'),references:ui('Referanslar','References'),default:ui('Varsayılanlar','Defaults'),member:ui('Üyeler','Members'),screen:ui('Ekranlar','Screens')};
+  const roles={calls:ui('Metot çağrısı','Method call'),creates:ui('Nesne oluşturma','Object creation'),references:ui('Metot referansı','Method reference'),
+    default:ui('Varsayılan uygulama','Default implementation'),member:ui('Üye','Member'),screen:ui('Ekran bağlantısı','Screen link')};
   let trail=[],kindFilter='',all=[],pending=null,walking=false,cycle=false;
   const here=()=>trail.at(-1);
   const active=()=>walking&&view===2&&trail[0]?.id===selected;
@@ -36,7 +36,7 @@ function createExplorer(player){
     if(!trail.length)trail=[{id:selected}];
     // Switching views returns to the ordinary graph with a resumable walk.
     walking=false;
-    start.textContent=trail.length>1?'Keşfe dön':'Keşfet';
+    start.textContent=trail.length>1?ui('Keşfe dön','Resume exploration'):ui('Keşfet','Explore');
     target.hidden=trail.length>1&&cycle;
   }
   function change(next,animate=false){
@@ -77,7 +77,7 @@ function createExplorer(player){
     for(const type of ['',...Object.keys(types)]){
       const count=type?all.filter(x=>x.type===type).length:all.length;
       if(!count&&type)continue;
-      const b=btn((types[type]||'Tümü')+' '+count,()=>{
+      const b=btn((types[type]||ui('Tümü','All'))+' '+count,()=>{
         kindFilter=type;offsets.clear();draw();
       });
       b.setAttribute('aria-pressed',type===kindFilter);
@@ -87,12 +87,12 @@ function createExplorer(player){
     undo.disabled=turn===1;
     forward.disabled=all.length!==1;
     replay.disabled=turn===1;
-    $('#caption').textContent='Keşif · '+turn+'. adım · '+shown.length+' dal';
-    $('#legend').textContent=cycle?'Döngü saptandı':all.length>1?'İlerlemek için bir dal seç':all.length?'Tek dal · İleri →':'Bağlantı sonu';
+    $('#caption').textContent=ui('Keşif · ','Explore · Step ')+turn+ui('. adım · ',' · ')+quantity(shown.length,'dal','branches');
+    $('#legend').textContent=cycle?ui('Döngü saptandı','Cycle detected'):all.length>1?ui('İlerlemek için bir dal seç','Choose a branch to continue'):all.length?ui('Tek dal · İleri →','One branch · Next →'):ui('Bağlantı sonu','End of path');
     const children=shown.map(item=>{
       item.walk=true;
       item.inferred=['default','screen'].includes(item.type);
-      item.caption=repeat(item)?'↶ Döngü':roles[item.type];
+      item.caption=repeat(item)?ui('↶ Döngü','↶ Cycle'):roles[item.type];
       const e=item.evidence[0];
       item.detail=(item.evidence.length>1?item.evidence.length+' konum · ':'')+
         nodes[nodes[e[0]].file].name+' · '+e[3];
@@ -101,28 +101,28 @@ function createExplorer(player){
     tree.className='walking';
     const root=branch({id:current.id},'r',new Set(),children);
     if(!children.length){
-      root.querySelector('.empty').textContent=cycle?'Bu düğümden daha önce geçtin. Başka bir dal için geri dön.':
-        all.length?'Filtreyle eşleşen dal yok.':'Bu noktadan ileriye çözümlenmiş başka bağlantı yok.';
+      root.querySelector('.empty').textContent=cycle?ui('Bu düğümden daha önce geçtin. Başka bir dal için geri dön.','Already visited. Go back to choose another branch.'):
+        all.length?ui('Filtreyle eşleşen dal yok.','No matching branches.'):ui('Bu noktadan ileriye çözümlenmiş başka bağlantı yok.','No further links resolved here.');
     }
     tree.replaceChildren(root);
     fit();
-    side.replaceChildren(el('span','Keşif','tag'),el('h1','İzlenen yol'));
-    note('Bir adıma tıklayarak o noktaya dönüp başka bir dal seçebilirsin.');
+    side.replaceChildren(el('span',ui('Keşif','Exploration'),'tag'),el('h1',ui('İzlenen yol','Current path')));
+    note(ui('Bir adıma tıklayarak o noktaya dönüp başka bir dal seçebilirsin.','Click any step to return and choose a different branch.'));
     const trace=el('div',null,'trail');
     trail.forEach((step,i)=>{
       const b=btn('',()=>change(trail.slice(0,i+1)));
       b.setAttribute('aria-current',i===turn-1?'step':'false');
-      b.append(el('small',(i+1)+' · '+(roles[step.type]||'Başlangıç')),el('b',name(step.id)));
+      b.append(el('small',(i+1)+' · '+(roles[step.type]||ui('Başlangıç','Start'))),el('b',name(step.id)));
       trace.append(b);
     });
     side.append(trace);
     if(turn>1){
-      section('Bağlantı kaynağı');
+      section(ui('Bağlantı kaynağı','Link source'));
       for(const [from,,type,line] of current.evidence){
         side.append(el('p',name(from)+' · '+(verbs[type]||roles[type])),el('div',loc(from,line),'code'));
       }
     }else side.append(el('div',place(current.id),'code'));
-    if(cycle)note('Döngü burada durduruldu.');
+    if(cycle)note(ui('Döngü burada durduruldu.','Stopped at a cycle.'));
     if(turn>1)side.scrollTop=trace.offsetTop+trace.offsetHeight-side.clientHeight*0.65;
   }
   function sequence(path){
@@ -130,18 +130,18 @@ function createExplorer(player){
       const title=name(item.id);
       if(!i){
         const owner=typeof item.id==='string'?m.contents.get(item.id)[0]:item.id;
-        return {role:'Başlangıç',title,owner,line:nodes[owner].line,heading:'Yolun başlangıcı',
-          reason:typeof item.id==='string'?'Klasörün ilk dosyası aşağıda gösteriliyor.':'Kaynak kodundaki ilişkiler izleniyor. Çalışma sırası belirlenemez.'};
+        return {role:ui('Başlangıç','Start'),title,owner,line:nodes[owner].line,heading:ui('Yolun başlangıcı','Starting point'),
+          reason:typeof item.id==='string'?ui('Klasörün ilk dosyası aşağıda gösteriliyor.','The first file in the folder is shown below.'):ui('Kaynak kodundaki ilişkiler izleniyor. Çalışma sırası belirlenemez.','Following static links. Execution order is unknown.')};
       }
       const [owner,,type,line]=item.evidence[0];
       const from=name(owner);
       const reasons={
-        calls:from+' bu tanımı çağırıyor.',
-        creates:from+' bu nesneyi oluşturuyor.',
-        references:from+' bu metodu değer olarak kullanıyor. Çağrılması garanti edilmez.',
-        default:from+' içindeki varsayılan değer bu uygulamaya işaret ediyor.',
-        member:'Seçilen kapsamda tanımlanmış bir üye.',
-        screen:from+' bu metodu çağırıyor. Ekran ilişkisi statik çıkarımdır.'
+        calls:from+ui(' bu tanımı çağırıyor.',' calls this declaration.'),
+        creates:from+ui(' bu nesneyi oluşturuyor.',' creates this object.'),
+        references:from+ui(' bu metodu değer olarak kullanıyor. Çağrılması garanti edilmez.',' uses this method as a value. It may never be called.'),
+        default:from+ui(' içindeki varsayılan değer bu uygulamaya işaret ediyor.',' uses a default pointing to this implementation.'),
+        member:ui('Seçilen kapsamda tanımlanmış bir üye.','A member declared in the selected scope.'),
+        screen:from+ui(' bu metodu çağırıyor. Ekran ilişkisi statik çıkarımdır.',' calls this method. Its screen is inferred.')
       };
       return {role:roles[type],title,owner,line,heading:roles[type],reason:reasons[type],
         inferred:type==='default'||type==='screen'};
@@ -159,25 +159,25 @@ function createExplorer(player){
   }
   function preview(paths,endpoint){
     results.replaceChildren();
-    $('#resultcount').textContent=endpoint?'Hazır API yolu':paths.length===1?'Önerilen yol':'Farklı ilk dallardan '+paths.length+' yol';
-    results.append(btn('← Hedeflere dön',matches,'returnResults'));
+    $('#resultcount').textContent=endpoint?ui('Hazır API yolu','Guided API path'):paths.length===1?ui('Önerilen yol','Suggested path'):ui('Farklı ilk dallardan ','Distinct starting branches · ')+paths.length+ui(' yol',' paths');
+    results.append(btn(ui('← Hedeflere dön','← Back to targets'),matches,'returnResults'));
     for(const path of paths){
       const full=[...trail,...path];
       const block=el('article');
       const steps=stepsFor(full,endpoint);
-      const summary=steps.some(x=>x.inferred)?'Olası bağlantı içerir':
-        full.some(x=>x.type==='references')?'Metot referansı içerir':'Doğrudan kod kanıtı';
-      block.append(el('b',steps.length+' adım · '+summary));
+      const summary=steps.some(x=>x.inferred)?ui('Olası bağlantı içerir','Includes an inferred link'):
+        full.some(x=>x.type==='references')?ui('Metot referansı içerir','Includes a method reference'):ui('Doğrudan kod kanıtı','Direct code evidence');
+      block.append(el('b',quantity(steps.length,'adım','steps')+' · '+summary));
       const ol=el('ol');
       for(const step of steps){
         const li=el('li',step.title);
-        li.append(el('small',step.role+' · '+loc(step.owner,step.line),'code'));
+        li.append(el('small',roleLabel(step.role)+' · '+loc(step.owner,step.line),'code'));
         ol.append(li);
       }
       block.append(ol);
       const actions=el('div',null,'routeActions');
-      actions.append(btn('▶ Yolu oynat',()=>{dialog.close();play(full,endpoint)},'primary'));
-      if(!endpoint)actions.append(btn('Yolu aç',()=>{dialog.close();change(full,true)}));
+      actions.append(btn(ui('▶ Yolu oynat','▶ Play path'),()=>{dialog.close();play(full,endpoint)},'primary'));
+      if(!endpoint)actions.append(btn(ui('Yolu aç','Open path'),()=>{dialog.close();change(full,true)}));
       block.append(actions);
       results.append(block);
     }
@@ -195,12 +195,12 @@ function createExplorer(player){
     };
     const ids=[...found.keys()].filter(id=>!q||name(id).toLowerCase().includes(q)||m.path(id).toLowerCase().includes(q));
     if(q)ids.sort((a,b)=>rank(a)-rank(b));
-    $('#resultcount').textContent=fmt(ids.length)+' kod hedefi · '+visible.length+' API yolu';
+    $('#resultcount').textContent=quantity(ids.length,'kod hedefi','code targets')+' · '+quantity(visible.length,'API yolu','API paths');
     if(!ids.length&&!visible.length){
-      results.append(el('p',q?'Bu arama için erişilebilir hedef bulunamadı.':'Bu düğümden yeni bir hedefe ulaşılamıyor.'));
+      results.append(el('p',q?ui('Bu arama için erişilebilir hedef bulunamadı.','No reachable targets match your search.'):ui('Bu düğümden yeni bir hedefe ulaşılamıyor.','No new targets from here.')));
     }
     if(visible.length){
-      results.append(el('h2','API yolları'));
+      results.append(el('h2',ui('API yolları','API paths')));
       list(visible,x=>{
         const b=btn(x.api,()=>preview([x.steps],x));
         b.append(el('small',name(x.f.entry)+(x.o?' · '+name(x.o.caller)+' · '+x.o.line:'')));
@@ -208,11 +208,11 @@ function createExplorer(player){
       },results);
     }
     if(ids.length){
-      results.append(el('h2','Kod hedefleri'));
+      results.append(el('h2',ui('Kod hedefleri','Code targets')));
       list(ids,id=>{
         const state=found.get(id);
         const b=btn(name(id),()=>preview(finder.routes(trail,id,found)));
-        b.append(el('small',state.depth+' bağlantı · '+loc(id)));
+        b.append(el('small',quantity(state.depth,'bağlantı','links')+' · '+loc(id)));
         results.append(b);
       },results);
     }
@@ -223,7 +223,7 @@ function createExplorer(player){
     if(!walking&&trail.length>1)change(trail);
     found=finder.reachable(trail);
     endpoints=finder.endpoints(trail,found);
-    $('#start').textContent=(trail.length>1?'Devam noktası · ':'Başlangıç · ')+name(here().id);
+    $('#start').textContent=(trail.length>1?ui('Devam noktası · ','Continue from · '):ui('Başlangıç · ','Start · '))+name(here().id);
     search.value='';
     matches();
     dialog.showModal();

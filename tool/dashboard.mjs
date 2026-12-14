@@ -1,11 +1,13 @@
 // Numeric references preserve declaration identity within a single snapshot.
-export function dashboard(graph, traces, cards) {
-  const ids = new Map(graph.nodes.map((n,i) => [n.id,i]));
-  const nodes = graph.nodes.map(n => ({
+export function dashboard(graph, traces, cards, ui = tr => tr) {
+  const ids = new Map(graph.nodes.map((n,i) => [graph.indexed?i:n.id,i]));
+  const nodes = graph.indexed ? graph.nodes.map(([name,kind,line,parent,file,path,errors])=>({
+    name,kind,line,parent:parent??undefined,file,path,errors:errors||undefined
+  })) : graph.nodes.map(n => ({
     name:n.name, kind:n.kind, errors:n.errors||undefined, line:n.line, parent:ids.get(n.parent),
     file:ids.get(n.file), path:n.kind==='file' ? n.file : undefined
   }));
-  const edges = graph.edges.map(e => [ids.get(e.from),ids.get(e.to),e.kind,e.line]);
+  const edges = graph.indexed ? graph.edges : graph.edges.map(e => [ids.get(e.from),ids.get(e.to),e.kind,e.line]);
   if(ids.size!==nodes.length || nodes.some(n=>n.file==null) || edges.some(([a,b])=>a==null||b==null))
     throw Error('Missing or ambiguous graph identity');
   const hints = graph.flutterHints || [];
@@ -29,13 +31,13 @@ export function dashboard(graph, traces, cards) {
     }
     for(const b of t.bindings){
       add('Repository',b.target,b.default,
-        'Kurucuda '+b.default.param+' parametresi verilmezse '+nodes[ids.get(b.default.implementation)].name+' seçilir.',true);
+        ui('Kurucuda ','If the constructor omits ')+b.default.param+ui(' parametresi verilmezse ',', it uses ')+nodes[ids.get(b.default.implementation)].name+ui(' seçilir.','.'),true);
     }
-    add('Servis',t.endpoint.target,t.endpoint,'Repository isteği bu servis metoduna iletiyor.');
-    add('Servis kaydı',t.service[2].implementation,t.service[2],'Varsayılan servis kaydı bu sınıfa işaret ediyor.',true);
-    add('Ağ katmanı',t.network.owner,t.network,'Bu metot istek türünü '+t.verb+' olarak belirliyor.');
+    add('Servis',t.endpoint.target,t.endpoint,ui('Repository isteği bu servis metoduna iletiyor.','The repository forwards the request to this service method.'));
+    add('Servis kaydı',t.service[2].implementation,t.service[2],ui('Varsayılan servis kaydı bu sınıfa işaret ediyor.','The default service registration points to this class.'),true);
+    add('Ağ katmanı',t.network.owner,t.network,ui('Bu metot istek türünü ','This method sets the request type to ')+t.verb+ui(' olarak belirliyor.','.'));
     add('API hedefi',t.literal?.owner??t.endpoint.owner,t.literal??t.endpoint,
-      'Koddan çıkarılan olası hedef. Ağ isteği gönderilmedi.');
+      ui('Koddan çıkarılan olası hedef. Ağ isteği gönderilmedi.','Possible target inferred from code. No request was sent.'));
     return {origins:originsWithSource,steps,api:t.verb+' '+t.path};
   }
   const flows = traces.map((t,i)=>{

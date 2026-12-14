@@ -104,7 +104,7 @@ test('switching tabs retains search and exact identity even on empty results',()
     }};
   const context=vm.createContext({document,window:{scrollTo(){}}});
   const run=code=>vm.runInContext(code,context);
-  run(['model','paths','player','explore','app'].map(n=>source(n+'.js')).join('\n'));
+  run(['language','model','paths','player','explore','app'].map(n=>source(n+'.js')).join('\n'));
   for(const [query,id,counts] of [['Other.save',4,[1,0,1,0]],['Store',1,[1,1,0,1]],['/items',3,[0,1,0,1]]]){
     run("input.value="+JSON.stringify(query)+";suggestions();results.children[0].click()");
     counts.forEach((count,i)=>{
@@ -173,7 +173,7 @@ test('playback pauses on manual navigation, respects reduced motion and restores
     window:{matchMedia:()=>({matches:reduced})},document:{addEventListener:(k,v)=>events.set(k,v)},
     setTimeout:fn=>{pending.add(fn);return fn},clearTimeout:fn=>pending.delete(fn),
     btn:(label,fn)=>Object.assign(el(),{onclick:fn,textContent:label})});
-  const player=vm.runInContext(source('player.js')+';createPlayer()',context);
+  const player=vm.runInContext(source('language.js')+'\n'+source('player.js')+';createPlayer()',context);
   player.update();
   $('#launch').click();
   assert.equal(pending.size,1);
@@ -199,4 +199,29 @@ test('playback pauses on manual navigation, respects reduced motion and restores
   player.update();
   assert.equal(pending.size,0);
   assert.equal($('#player').hidden,true);
+});
+
+test('English labels preserve source identifiers and singular counts',()=>{
+  const context=vm.createContext({location:{hash:'#en'}});
+  const run=code=>vm.runInContext(code,context);
+  run(source('language.js')+';const fmt=String');
+  assert.equal(run("quantity(1,'dal','branches')"),'1 branch');
+  assert.equal(run("quantity(2,'dal','branches')"),'2 branches');
+  assert.equal(run("roleLabel('Servis kaydı')"),'Service registration');
+  assert.equal(run("roleLabel('BookCubit.load')"),'BookCubit.load');
+});
+
+test('indexed snapshots preserve node zero, route evidence and edges',()=>{
+  const raw={nodes:[
+    {id:'file',name:'shop.dart',kind:'file',file:'file',line:1},
+    {id:'book',name:'BookPage',kind:'class',file:'file',line:2},
+    {id:'open',name:'open',kind:'method',file:'file',parent:'book',line:3}
+  ],edges:[{from:'open',to:'book',kind:'creates',line:4}],
+    flutterHints:[{kind:'route',type:'book',value:'/book'}]};
+  const packed={indexed:true,nodes:[
+    ['shop.dart','file',1,null,0,'file',0],
+    ['BookPage','class',2,null,0],
+    ['open','method',3,1,0]
+  ],edges:[[2,1,'creates',4]],flutterHints:[{kind:'route',type:1,value:'/book'}]};
+  assert.deepEqual(dashboard(packed,[],[]),dashboard(raw,[],[]));
 });

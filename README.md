@@ -1,10 +1,45 @@
 # DartAtlas
 
-DartAtlas is an experimental local CLI for exploring a Dart or Flutter package. It resolves references with the Dart analyzer and exports a versioned JSON graph. The analysis engine runs independently of any viewer.
+Explore a Dart or Flutter package as a single offline HTML map. Find callers, compare possible paths and replay a code walkthrough without running the application. The viewer runs in a modern browser. It needs no server, Node.js or Floorplan.
 
-## Run from this checkout
+[Türkçe kullanım](README.tr.md) · [Sample bookshop](example/README.md) · [MIT license](LICENSE)
 
-Use Dart 3.11 or later in the Dart 3 series. Resolve this package's dependencies with `dart pub get`. The target project should already have a valid package configuration. DartAtlas does not install its dependencies.
+## Install from a local checkout
+
+This development release is distributed from source. Use Dart 3.11 or newer in the Dart 3 series. From the DartAtlas directory run
+
+```sh
+dart pub get
+dart pub global activate --source path .
+dartatlas --version
+dartatlas --demo --lang en
+```
+
+Keep this checkout in place. If the executable is missing from PATH, use `dart pub global run dart_atlas:dartatlas --demo` or add the pub cache bin directory to PATH (normally `$HOME/.pub-cache/bin` on macOS/Linux). Run activation again after upgrading. Remove with `dart pub global deactivate dart_atlas`.
+
+## Map your project
+
+Resolve the target's dependencies first with its usual Dart or Flutter toolchain. In the package directory or any subdirectory run
+
+```sh
+dartatlas
+dartatlas --lang en
+dartatlas /path/to/package --no-tests --no-open
+dartatlas --output ./report.html --no-open
+```
+
+The CLI picks the closest ancestor with a pubspec, infers Flutter from its manifest and scans lib, bin and optionally test. Choose an individual package in a workspace. Use `--flutter` or `--no-flutter` to override hints. To scan a directory named like a subcommand, prefix it with `./`.
+
+- The default command creates or updates `.dart_tool/dartatlas/index.html` and opens it. Rerun to refresh a snapshot. Progress goes to stderr and the path to stdout.
+- Exit 2 means partial analysis. Files with errors retain file nodes only. The default output becomes `partial.html`, preserving the last complete map. An explicit output path receives the current result, including partial results. Existing unrelated files are refused.
+- The viewer starts in Turkish unless you specify `--lang en`. Use **EN** or **TR** in the header to switch. This reloads the viewer, keeping the selected declaration, tab and query. A temporary exploration or playback session ends.
+- The HTML contains project identifiers, relative paths, dependency information and potentially API and route paths. Keep private projects' maps private. Use the fictional bookshop for public demos.
+- Try **Flows → Explore** on `BookCubit.load` in the demo. **Choose target** finds reachable paths. **Play flow** follows a possible request through the repository and service. **Impact analysis** shows upstream users.
+
+## Advanced JSON commands
+
+From the DartAtlas checkout run
+
 
 ```sh
 dart run bin/dartatlas.dart scan /path/to/package > graph.json
@@ -23,18 +58,9 @@ Impact walks incoming edges and returns each reachable consumer once with the ed
 
 The low-level `floorplan` command exports files, symbols and imports for a custom architecture.json. The optional adapter below builds the architecture and HTML automatically.
 
-## Explore the standalone graph
+## Explore the map
 
-Use Node 22+ and a modern browser with Map.groupBy and CSS zoom. The native viewer is one offline HTML file. It requires no Floorplan checkout, browser extension, server or package download.
-
-```sh
-mkdir -p .dartatlas
-dart run bin/dartatlas.dart scan /path/to/package --flutter > .dartatlas/graph.json
-dart run bin/dartatlas.dart traces .dartatlas/graph.json > .dartatlas/traces.json
-node tool/atlas.mjs .dartatlas/graph.json .dartatlas/maps MyProject .dartatlas/traces.json
-```
-
-For plain Dart omit `--flutter`, the traces command and the final traces argument. Use a fresh output directory each time. Open `.dartatlas/maps/index.html` locally. Select a node to refocus, use + to expand its branch, drag blank space to pan and use the breadcrumb or back arrow to return. Search selects a declaration by identity. Text stays in the box without filtering away related symbols. The panel icon next to **Başa dön** toggles the inspector while preserving the graph. The ellipsis expands long paths. Reloading resets selection.
+Open the generated HTML in a modern browser with Map.groupBy and CSS zoom. Select a node to refocus, use + to expand its branch, drag blank space to pan and use the breadcrumb or back arrow to return. Search selects a declaration by identity. Text stays in the box without filtering away related symbols. The panel icon next to **Başa dön** toggles the inspector while preserving the graph. The ellipsis expands long paths. Reloading resets selection.
 
 - **Mimari** starts at the project root. Folder and file selections can switch between containment and grouped project imports. Counts refer to import sites. File paths are structural groupings and carry no inferred business meaning.
 - **Ekranlar** groups AutoRoute records by route class. Where no routes resolve, Page/Screen class names supply candidates. Evidence may follow createState, mixins, base classes and local View construction. A constructed destination may never be visited. Dynamic navigation, nested widgets and custom routing may be missed.
@@ -60,6 +86,9 @@ Guided API playback illustrates static Flutter request candidates. It never runs
 Use a trusted local copy of [Floorplan 0.11.0](https://github.com/haydenschmitty/floorplan/tree/v0.11.0). The adapter invokes its builder. Set FLOORPLAN_SKILL to the directory containing scripts/build.mjs and assets/page-safety.mjs.
 
 ```sh
+mkdir -p .dartatlas
+dart run bin/dartatlas.dart scan /path/to/package --flutter > .dartatlas/graph.json
+dart run bin/dartatlas.dart traces .dartatlas/graph.json > .dartatlas/traces.json
 node tool/map.mjs .dartatlas/graph.json .dartatlas/traces.json "$FLOORPLAN_SKILL" .dartatlas/export
 ```
 
@@ -76,6 +105,8 @@ The `--flutter` option adds evidence to the snapshot. It can include relative en
 - With no matching traces the adapter builds an import map grouped by source directory. This does not prove the absence of network requests.
 
 ## Check changes
+
+Node 22+ is used for the viewer test suite and optional legacy export only.
 
 ```sh
 dart format --output=none --set-exit-if-changed bin lib test

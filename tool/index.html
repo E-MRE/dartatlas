@@ -14,6 +14,8 @@ button:disabled{opacity:.4;cursor:default}
 :focus-visible{outline:3px solid #3c91cd;outline-offset:2px}
 header,nav,.bar,.row,footer,.controls,.badge{display:flex;align-items:center}
 header{background:#112730;color:white;padding:0 20px;gap:12px;min-height:54px}
+#language{font-size:12px;font-weight:650;border:1px solid #53707b;padding:7px;color:#b8f2e3}
+#language:hover{background:#25454e}
 header>svg{width:27px;height:27px}
 strong{font-size:20px;letter-spacing:-.8px}
 #project{color:#c0dbd7;border-left:1px solid #486068;padding-left:16px;font-size:14px}
@@ -109,12 +111,12 @@ nav svg{display:none}
 #finder{width:min(25vw,300px)}
 }
 @media(max-width:900px){
-header{padding:8px 10px 0;display:grid;grid-template-columns:auto auto 1fr;gap:4px 8px}
+header{padding:8px 10px 0;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:4px 8px}
 strong{font-size:16px}
 #project{display:none}
 #finder{width:100%;min-width:0}
 input{min-width:0}
-#results{width:min(96vw,440px);right:0}
+#results{width:min(92vw,440px);right:-36px}
 nav{grid-row:2;grid-column:1/-1;justify-content:space-between;width:100%}
 nav button{height:40px}
 input{font-size:16px}
@@ -273,6 +275,7 @@ aside .inlinePlay{display:inline-block;width:auto;padding:5px 11px;font-size:13p
 <button><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/><circle cx="10" cy="10" r="4"/><circle cx="10" cy="10" r="1"/></svg>Etki analizi</button>
 </nav>
 <div id="finder"><input type="search" aria-label="Projede ara" autocomplete="off" placeholder="Dosya, sınıf, metot veya yol ara"><div id="results"></div></div>
+<button id="language" type="button">EN</button>
 </header>
 
 <div class="bar"><button id="back" aria-label="Önceki seçim">←</button><div id="crumbs"></div><button id="reset">Başa dön</button>
