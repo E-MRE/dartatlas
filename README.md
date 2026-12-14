@@ -34,7 +34,14 @@ dart run bin/dartatlas.dart traces .dartatlas/graph.json > .dartatlas/traces.jso
 node tool/map.mjs .dartatlas/graph.json .dartatlas/traces.json "$FLOORPLAN_SKILL" .dartatlas/maps
 ```
 
-Use a fresh output directory each time. Open `.dartatlas/maps/index.html` locally. Search for a method or a source file, choose a map and select a block. Expand **Kod ayrıntıları** to inspect a file, class, fields, methods and local variables. Select **Akışlar** to step through a request. Interface labels are localized for Turkish and identifiers retain their source spelling. The adapter targets a specific viewer template. Check the generated pages before changing versions.
+Use a fresh output directory each time. Open `.dartatlas/maps/index.html` locally. The four views share one search and selection within the page. Switching views preserves the exact declaration even when there are no matches. Reloading resets both.
+
+- **Mimari** opens first. Browse modules or search declarations, including private members, by name or file.
+- **Ekranlar** shows detected routes, possible destinations from route construction in a page or its state, and associated entry points. Without routes, Page/Screen class names are only hints.
+- **Akışlar** lists candidate API chains. Select **Haritayı aç** to inspect the embedded map. When there are no traces, the import map is available under Mimari.
+- **Etki analizi** follows incoming graph edges from a selection and its members. Each consumer appears once, at its minimum distance. This is a static estimate.
+
+Inside a map, select a block. Expand **Kod ayrıntıları** to inspect a file, class, fields, methods and local variables. Select **Akışlar** to step through a request. Interface labels are localized for Turkish and identifiers retain their source spelling. The adapter targets a specific viewer template. Check the generated pages before changing versions.
 
 The `--flutter` option adds evidence to the snapshot. It can include relative endpoint and route paths. Keep snapshots, traces and HTML private. Only combine files from the same scan. The adapter does not send application requests.
 
@@ -52,6 +59,7 @@ The `--flutter` option adds evidence to the snapshot. It can include relative en
 dart format --output=none --set-exit-if-changed bin lib test
 dart analyze
 dart test
+node --test tool/dashboard.test.mjs
 ```
 
 ## Roadmap

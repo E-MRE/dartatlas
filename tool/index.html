@@ -1,29 +1,52 @@
-<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DartAtlas · Haritalar</title>
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DartAtlas</title>
 <style>
-body{margin:6vh auto;padding:0 5vw;max-width:1160px;background:#f7f8f6;color:#172b26;font:16px/1.5 system-ui}
-h1{letter-spacing:-1.5px;font-size:36px;margin:8px 0}
-main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(325px,100%),1fr));gap:16px}
-a{padding:20px;border:1px solid #dce3de;background:white;color:inherit;border-radius:15px;text-decoration:none;overflow-wrap:anywhere}
-a:hover,a:focus{border-color:#156653;box-shadow:0 4px 18px #18453215}
-small{letter-spacing:.1em;color:#156653}h2{font-size:18px;margin:0 0 10px}a p{font-size:14px;color:#536860}
-input{padding:14px 18px;border:1px solid #cbd7d1;border-radius:9px;margin:8px 0 24px;width:100%;font:inherit;box-sizing:border-box}
+*{box-sizing:border-box}
+body{margin:auto;max-width:1460px;padding:0 4vw 40px;background:#f6f8f6;color:#162e28;font:15px/1.5 system-ui}
+header,nav,.row{display:flex;align-items:center;gap:12px}
+header{padding:24px 0;flex-wrap:wrap}
+strong{font-size:23px;letter-spacing:-1px;margin-right:auto}
+svg{width:34px}
+button,input{font:inherit;color:inherit;border:1px solid #d5e0da;border-radius:10px;background:white;padding:10px 14px;min-width:0}
+button{cursor:pointer;text-align:left;overflow-wrap:anywhere}
+button:hover{background:#edf6f1;border-color:#74ab97}
+input{width:min(530px,100%);padding:13px 16px}
+:focus-visible{outline:3px solid #49ac91;outline-offset:-3px}
+nav{border-bottom:1px solid #d2ded8;gap:2px}
+nav button{border:0;border-bottom:3px solid transparent;background:none;border-radius:0;font-weight:600;padding:14px 22px;color:#506660}
+nav [aria-pressed=true]{color:#11644f;border-color:currentColor}
+#selection{margin-top:18px;overflow-wrap:anywhere;color:#145f4d}
+#selection button{margin-left:10px;padding:4px 10px;font-size:13px}
+h1{font-size:27px;letter-spacing:-.8px;margin:22px 0 4px}
+p,small{color:#516860;margin:0;display:block}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:12px;margin-top:20px}
+article,main>button{border-radius:14px;padding:18px;background:white;border:1px solid #dae4de;overflow-wrap:anywhere}
+article button{margin:10px 6px 0 0;color:#11644f;font-size:14px}
+b{display:block;font-size:17px;letter-spacing:-.3px;margin:4px 0}
+small{font-size:13px}
+em{color:#106450;font-style:normal;font-size:13px;font-weight:600}
+#more{margin-top:14px}
+#matches{max-height:180px;overflow:auto}
+#matches button{margin:8px 6px 0 0;font-size:14px;max-width:100%}
+iframe{width:100%;height:77vh;border:1px solid #d5e0da;border-radius:12px;margin-top:12px;background:white}
+@media(max-width:670px){header{padding:16px 0 8px}input{width:100%}nav button{flex:auto;font-size:13px;padding:12px 2px;text-align:center}nav{gap:0}h1{font-size:23px}}
 </style>
-<small>DARTATLAS</small><h1>Haritalar</h1><p>Bir kutuyu seçip sağdaki <b>Kod ayrıntıları</b> bölümünü aç. Servis seçimleri varsayılan değerlere dayanır.</p>
-<input type="search" aria-label="Harita ara" placeholder="Dosya, sınıf, metot veya API yolu ara">
+<header>
+<svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#12634e"/><path d="M7 10l8-3 7 3 7-3v19l-7 3-7-3-8 3zm8-3v19m7-16v19" fill="none" stroke="#eaffef" stroke-width="2" stroke-linejoin="round"/></svg>
+<strong>DartAtlas</strong>
+<input type="search" aria-label="Projede ara" placeholder="Dosya, sınıf, metot veya API yolu ara">
+</header>
+<nav aria-label="Görünümler"><button>Mimari</button><button>Ekranlar</button><button>Akışlar</button><button>Etki analizi</button></nav>
+<div id="selection"></div>
+<div id="matches"></div>
+<h1></h1>
+<p id="note" role="status"></p>
 <main></main>
-<script>
-const cards=__CARDS__;
-const fold=s=>s.toLowerCase().normalize('NFD').replace(/\u0307/g,'').replaceAll('ı','i');
-const input=document.querySelector('input'), main=document.querySelector('main');
-function render(){
- main.replaceChildren();
- for(const c of cards){
-  if(!fold([c.title,c.summary,c.search].join(' ')).includes(fold(input.value.trim())))continue;
-  const a=document.createElement('a'),title=document.createElement('h2'),p=document.createElement('p');
-  a.href=c.filename; title.textContent=c.title;p.textContent=c.summary;a.append(title,p);main.append(a);
- }
- document.querySelector('h1').textContent='Haritalar · '+main.childElementCount;
-}
-input.oninput=render;render();
-</script></html>
+<button hidden id="more">Daha fazla göster</button>
+<section></section>
+<script type="application/json" id="data">__DATA__</script>
+<script>__APP__</script>
+</html>
