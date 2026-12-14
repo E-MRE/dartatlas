@@ -41,11 +41,19 @@ For plain Dart omit `--flutter`, the traces command and the final traces argumen
 - **Akışlar** follows project-local calls, creations and method references. These branches are possible dependencies, without execution order or branch conditions. A class or folder summarizes outward edges. Optional Flutter request candidates annotate the graph. Dashed defaults depend on the calling context and stay out of impact calculations.
 - **Etki analizi** walks incoming edges and retains one shortest path per consumer. Multiple references in the same declaration are grouped with source lines. A test main can contain many cases. Transitive impact does not predict a failing test or compilation error.
 
+### Explore a code path
+
+Select a symbol, then use **Akışlar**. **Keşfet** starts at that selection. Calls, object creations and callback references are grouped by target identity and kind. Branch search applies to this step only. Select a branch or press Right when there is exactly one exit. Filtering a fork down to one visible branch does not silently pick it. Use **Geri al**, Left or the sidebar to revisit an earlier step. A repeated symbol ends the walk. **Yolu oynat** replays the path you chose, including on plain Dart projects.
+
+**Hedef seç** also works without starting a walk. It lists targets reachable from the current step. Preview a path, play it, or open it in the explorer. Breadth-first searches prefer direct code evidence, then references, then inferred bindings and screen associations. Within each tier shorter paths come first. At most three paths with distinct first branches are shown. This is a navigation aid, not a proof of execution order. A missing path can reflect incomplete static analysis.
+
+The walk stays in memory for the selected root. Changing root or reloading discards it. Prepared Flutter tours remain independently playable.
+
 ### Guided request paths
 
 In **Akışlar**, select a detected entry and press **Akışı oynat**. The origin menu distinguishes call sites, including separate views calling the same method. Regenerate traces to retain the page associated with each call site. Older traces can still show callers. With multiple operations, choose a path and press play. Playback pauses after manual steps, when the tab becomes hidden, or on initial load with reduced motion. Use the arrow buttons or Left/Right keys, click a step, or press Escape to return. Source links select the owning declaration on the graph.
 
-Playback illustrates static Flutter request candidates only. It never runs the target application or sends a request. A missing candidate leaves the ordinary graph available.
+Guided API playback illustrates static Flutter request candidates. It never runs the target application or sends a request. A missing candidate leaves the ordinary graph available.
 
 ## Optional Floorplan export
 
@@ -73,7 +81,7 @@ The `--flutter` option adds evidence to the snapshot. It can include relative en
 dart format --output=none --set-exit-if-changed bin lib test
 dart analyze
 dart test
-node --test tool/dashboard.test.mjs
+node --test tool/*.test.mjs
 ```
 
 ## Roadmap

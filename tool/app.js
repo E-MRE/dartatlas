@@ -39,8 +39,10 @@ function select(id,record=true){
   selected=id;results.replaceChildren();refresh();
 }
 const player=createPlayer();
+const explorer=createExplorer(player);
 function refresh(){
   player.update();
+  explorer.update();
   offsets.clear();expanded.clear();
   const toggle=$('#dependencies');
   toggle.hidden=view!==0||!(typeof selected==='string'||nodes[selected]?.kind==='file');
@@ -122,6 +124,9 @@ $('#dependencies').onclick=()=>{dependencies=!dependencies;refresh()};
 $('#back').onclick=()=>select(historyStack.pop(),false);
 $('#reset').onclick=()=>{historyStack.length=0;view=0;input.value='';select(null,false)};
 
+function flowRank(item){
+  return item.evidence.some(e=>e[2]==='calls')?0:item.evidence.some(e=>e[2]==='creates')?1:2;
+}
 function relations(id){
   if(view===0){
     if(dependencies)return m.dependencies(id);
@@ -138,11 +143,12 @@ function relations(id){
     const ids=view===2?[...new Set([...entries,...flows.map(f=>f.entry),...active])]:frequent;
     return ids.map(id=>({id,start:true}));
   }
-  if(view===2)return m.neighbors(id).map(item=>({...item,binding:m.inferred(id,item.id)}));
+  if(view===2)return m.neighbors(id).sort((a,b)=>flowRank(a)-flowRank(b)).map(item=>({...item,binding:m.inferred(id,item.id)}));
   return reverse?.get(id)||[];
 }
 function desc(item){
   const {id,evidence,route,start}=item;
+  if(item.walk)return item.detail;
   if(item.dependency)return fmt(evidence.length)+' içe aktarma';
   if(item.inferred)return 'Kurucu · satır '+evidence[0][3];
   if(route)return route===name(id)?'Sınıf adına göre':route;
@@ -166,8 +172,8 @@ function branch(item,key,ancestors,children){
   const box=el('div',null,item.inferred?'branch inferred':'branch');
   const cls=typeof id==='number'?(m.path(id).startsWith('test/')?'test':nodes[id].kind):'folder';
   const card=el('div',null,'node '+(root?'root':cls));
-  const face=btn('',()=>root?fit():select(id));
-  const caption=cls==='test'?'Test · '+kind(id):item.inferred?'Olası varsayılan':root?(id===null?'Proje':kind(id)):cycle?'Döngü':item.association?'İlgili ekran':item.link?'Olası hedef':kind(id);
+  const face=btn('',()=>root?fit():item.walk?explorer.advance(item):select(id));
+  const caption=item.walk?item.caption:cls==='test'?'Test · '+kind(id):item.inferred?'Olası varsayılan':root?(id===null?'Proje':kind(id)):cycle?'Döngü':item.association?'İlgili ekran':item.link?'Olası hedef':kind(id);
   const title=el('b');
   name(id).split(/(?<=\.)/).forEach((part,i)=>{if(i)title.append(el('wbr'));title.append(part)});
   face.append(el('span',caption,'badge'),title,el('small',root?$('#caption').textContent.split(' · ').at(-1):desc(item)));
@@ -175,7 +181,7 @@ function branch(item,key,ancestors,children){
   card.append(face);
   if(!root&&!item.start&&!item.association)box.append(el('i',null,'arrow'));
   box.append(card);
-  if(!root&&!cycle&&!item.start){
+  if(!root&&!cycle&&!item.start&&!item.walk){
     const binding=item.binding;
     const implicit=item.evidence?.every(e=>e[2]==='creates')&&nodes[id]?.kind==='class';
     const available=view===3?reverse?.get(id)?.length:view===0?(dependencies?m.dependencies(id).length:m.members(id).length):
@@ -209,7 +215,7 @@ function branch(item,key,ancestors,children){
     if(children.length>size){
       const pager=el('div',null,'pager');
       for(const delta of [-size,size]){
-        const b=btn(delta<0?'‹':'›',()=>{offsets.set(key,offset+delta);render(false,key)});
+        const b=btn(delta<0?'‹':'›',()=>{offsets.set(key,offset+delta);if(explorer.active())explorer.draw();else render(false,key)});
         b.disabled=offset+delta<0||offset+delta>=children.length;
         b.setAttribute('aria-label',delta<0?'Önceki grup':'Sonraki grup');
         if(delta>0)pager.append((offset+1)+'–'+Math.min(offset+size,children.length)+' / '+fmt(children.length));
@@ -249,6 +255,7 @@ function scale(value){
 }
 function fit(){
   scale(1);
+  if(explorer.active()&&window.innerWidth<=560){viewport.scrollTo(0,0);return}
   scale(Math.min(1,Math.max(.58,Math.min(viewport.clientWidth/tree.scrollWidth,viewport.clientHeight/tree.scrollHeight))));
   viewport.scrollTo(0,Math.max(0,(viewport.scrollHeight-viewport.clientHeight)/2));
 }
@@ -341,9 +348,9 @@ function inspect(items){
       note('Hedef oluşturulması gezinme kanıtı değildir. + ile olası hedefleri incele.');
       list(screens,s=>side.append(choice(s.page,s.title+' · '+s.links.length+' olası hedef')));
     }else if(view===2){
-      note('Bir metot seç. Dallar proje içindeki olası çağrıları, kurucuları ve metot referanslarını gösterir. Çalışma sırası bilinmiyor.');
+      note('Haritadan veya aramadan bir başlangıç seç. Keşfet ile dalları kendin izle ya da Hedef seç ile bir yol bul.');
       section('API adayları · '+flows.length);
-      if(!flows.length)note('Desteklenen Flutter istek kalıbı bulunamadı. Genel çağrı haritası kullanılabilir.');
+      if(!flows.length)note('Hazır API yolu bulunamadı. İzlediğin kod yolunu yine de oynatabilirsin.');
       list(flows,f=>{side.append(choice(f.entry,f.summary));player.link(f)});
     }else{
       note('Aramadan bir dosya, sınıf veya metot seç. Her tüketici en kısa yolda bir kez görünür. Bir bağlantı kodun bozulacağı anlamına gelmez.');
@@ -383,6 +390,7 @@ function inspect(items){
     note('Rota, durum sınıfı ve görünüm ilişkilerinden çıkarım yapılır. Hedefin oluşturulması geçişi garanti etmez.');
   }
   if(view===2){
+    note('Keşfet ile adım adım ilerle. Hedef seç ile ulaşılabilen yolları karşılaştır.');
     note('Çağrı sırası belirlenemez. Metot referansı, fonksiyonun başka bir yere verildiğini gösterir.');
     for(const f of flows.filter(f=>f.entry===id||nodes[f.entry].parent===id)){
       section('Olası API isteği');

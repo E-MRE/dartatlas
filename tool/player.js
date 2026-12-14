@@ -62,7 +62,7 @@ function createPlayer(){
     const source=btn(loc(current.owner,current.line)+' ↗',()=>select(current.owner),'code source');
     source.title='Kaynak tanımını haritada aç';
     info.replaceChildren(el('span',current.inferred?'Olası bağlantı':'Kaynakta görüldü','tag'),
-      el('h2',questions[current.role]),el('p',current.reason),source);
+      el('h2',current.heading||questions[current.role]),el('p',current.reason),source);
     for(const [i,b] of [...$('#playlist').children].entries()){
       b.setAttribute('aria-current',i===index?'step':'false');
       if(i===index&&!side.hidden){
@@ -77,7 +77,13 @@ function createPlayer(){
     }
   }
   function choose(auto){
-    const {f,o}=options[Number(origin.value)];
+    const option=options[Number(origin.value)];
+    if(option.sequence){
+      steps=option.sequence;
+      showSteps(auto);
+      return;
+    }
+    const {f,o}=option;
     const entry=f.entry;
     steps=[
       {role:o.page!=null?'Ekran':'Çağıran',title:name(o.page??o.caller),owner:o.caller,line:o.line,
@@ -86,6 +92,9 @@ function createPlayer(){
         reason:f.constructed?'Ekran bu metodu çağırıyor. Sonraki adımda veri kaynağına geçiliyor.':'Cubit çağrısı bulundu. Hangi kurucuyla oluşturulduğu doğrulanamadı.'},
       ...f.tour.steps.map(s=>({...s,title:s.role==='API hedefi'?f.tour.api:name(s.id)}))
     ];
+    showSteps(auto);
+  }
+  function showSteps(auto){
     const playlist=el('div');playlist.id='playlist';
     side.replaceChildren(el('span','Statik analiz','tag'),el('h1','Akış adımları'),
       el('p','Kesikli çizgiler olası bağlantıları gösterir. Çalışma sırası uygulamada değişebilir.'),playlist);
@@ -108,7 +117,9 @@ function createPlayer(){
     active=true;
     options=choices;
     origin.replaceChildren();
+    origin.hidden=!!choices[0].sequence;
     choices.forEach(({f,o},i)=>{
+      if(!f)return;
       const label=(o.route?o.route+' · ':'')+name(o.caller)+' · '+o.line+' → '+name(f.entry);
       const option=el('option',label);option.value=String(i);option.title=loc(o.caller,o.line);
       origin.append(option);
@@ -117,7 +128,7 @@ function createPlayer(){
     $('#mode').hidden=viewport.hidden=$('footer').hidden=true;
     overlay.hidden=false;
     // A list covering several entries is a chooser, not an implicit choice of operation.
-    choose(!reduced()&&new Set(choices.map(x=>x.f.entry)).size===1);
+    choose(!reduced()&&(origin.hidden||new Set(choices.map(x=>x.f.entry)).size===1));
     play.focus({preventScroll:true});
   }
   function candidates(id,source=flows){
@@ -152,5 +163,5 @@ function createPlayer(){
     if(Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key].click()}
   });
   window.addEventListener?.('resize',()=>{if(active)focusStep(false)});
-  return {update,link};
+  return {update,link,replay:sequence=>open([{sequence}])};
 }

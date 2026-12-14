@@ -177,6 +177,91 @@ aside .inlinePlay{display:inline-block;width:auto;padding:5px 11px;font-size:13p
 @media(prefers-reduced-motion:reduce){
 .station,.station:after{transition:none!important;animation:none!important}
 }
+#mode:has(#explore:not([hidden])) #caption,#map:has(#walk:not([hidden])) #caption{margin-right:auto}
+#mode:has(#explore:not([hidden])) #launch{margin-left:0}
+#explore,#target,#walkbar button,#groups button,.routeActions button{background:white;white-space:nowrap;border:1px solid var(--line);color:var(--accent);font-weight:600;font-size:13px;padding:7px 11px}
+#explore:hover,#target:hover,#walkbar button:enabled:hover,#groups button:hover{background:#e7f3f0}
+#explore,#walkbar #replay:enabled,.routeActions .primary{background:var(--accent);color:white;border-color:var(--accent)}
+#explore:hover,#walkbar #replay:enabled:hover,.routeActions .primary:hover{background:#084f44}
+#walkbar,#walkfilter,#groups,.routeActions,.dialoghead{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+#walk{padding:0 18px 6px}
+#walkbar{margin-bottom:8px}
+#walkbar #leave{color:var(--dim)}
+#walkfilter{justify-content:space-between}
+#groups{gap:4px}
+#groups button{font-size:12px;font-weight:550;padding:6px 9px;color:var(--dim)}
+#groups [aria-pressed=true]{background:#e0f4ee;color:var(--accent);border-color:#7fc5b4}
+#walk input,#destinations input{border-color:#c8d6dc;color:var(--ink);background:white;font-size:14px}
+#walk input::placeholder,#destinations input::placeholder{color:var(--dim)}
+#local{max-width:230px;padding:6px 10px}
+#map:has(#player:not([hidden])) #walk{display:none}
+.walking .node>button{padding:9px 13px}
+.walking .children .node{cursor:pointer;transition:background .15s,border-color .15s}
+.walking .children .node:hover{background:#e2f5ef;border-color:#70baa9}
+.walking .children .badge{color:var(--accent)}
+.walking .children .constructor .badge{color:#5f4bb1}
+.walking .children .inferred .badge{color:#854b0a}
+.walking .children .node small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.moving .children>.branch:not(.following){opacity:.34;transition:opacity .25s}
+.following .node{background:var(--mint);border-color:var(--accent)}
+.following .arrow{z-index:1;width:11px;height:11px;background:#059b77;border-radius:100%;border:0;animation:travel .32s linear}
+@keyframes travel{from{transform:translateX(-26px) scale(.4)}to{transform:scale(1.25)}}
+.trail{margin:12px 0}
+.trail button{position:relative;padding:10px 14px 10px 26px;margin-bottom:4px}
+.trail button:before{content:'';position:absolute;left:9px;top:16px;border:2px solid #178868;border-radius:50%;width:6px;height:6px}
+.trail button:not(:last-child):after{content:'';position:absolute;left:13px;top:26px;bottom:-20px;border-left:1px solid #8dc2b8}
+.trail [aria-current=step]{background:var(--mint);color:var(--accent)}
+.trail [aria-current=step]:before{background:#178868}
+#destinations{width:min(580px,94vw);max-height:82dvh;overflow:hidden;border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 68px #0b28383b;color:var(--ink);padding:20px}
+#destinations[open]{display:flex;flex-direction:column;gap:10px}
+#destinations::backdrop{background:#0a253854;backdrop-filter:blur(2px)}
+.dialoghead{justify-content:space-between}
+.dialoghead h2{margin:0;padding:0;border:0;font-size:20px}
+#start{color:var(--dim);overflow-wrap:anywhere}
+#routes{min-height:0;overflow:auto;overscroll-behavior:contain}
+#routes h2{padding:8px 10px;margin:6px 0;background:#f1f6f8;font-size:13px;color:var(--dim);border:0}
+#routes>button{width:100%;overflow-wrap:anywhere;display:block;font-weight:600}
+#routes small{font-weight:400;overflow-wrap:anywhere}
+#routes .returnResults{color:var(--accent)}
+#routes article{padding:14px;border:1px solid var(--line);border-radius:12px;margin:8px 0}
+#routes ol{padding-left:22px}
+#routes li{margin:8px 0;overflow-wrap:anywhere}
+#routes li::marker{color:var(--accent);font-weight:bold}
+@media(max-width:1050px){
+ #mode{flex-wrap:wrap}
+ #walk{padding:0 10px}
+ #walkbar button,#mode #target,#mode #explore,#mode #launch{font-size:12px;padding:7px 8px}
+ #walkbar,#walkfilter{gap:5px}
+ #groups button{padding:5px 6px}
+}
+@media(max-width:900px){
+ #map:has(#walk:not([hidden])){height:max(610px,calc(100dvh - 131px))}
+ #walk input,#destinations input{font-size:16px}
+ #mode:has(#explore:not([hidden])) #caption{width:100%}
+ #mode:has(#explore:not([hidden])){gap:5px}
+ #local{max-width:none}
+ .walking .node{width:210px}
+ .walking .node b{font-size:15px}
+ .walking .node>button{padding:9px}
+}
+@media(max-width:560px){
+ #tree.walking{width:100%;min-height:auto;display:block;padding:6px 14px 16px}
+ .walking>.branch{display:block}
+ .walking .root{position:sticky;top:0;z-index:1;width:100%}
+ .walking .root button{padding:8px 12px}
+ .walking .root .badge,.walking .root small{display:none}
+ .walking .children{padding-left:23px;margin:0}
+ .walking .children:before,.walking .children>.branch:before{display:none}
+ .walking .children>.branch{padding:4px 0}
+ .walking .children>.branch:after{left:-14px;width:14px}
+ .walking .children:after{content:'';position:absolute;left:9px;top:0;bottom:0;border-left:1px solid #91a7b3}
+ .walking .children .node{width:100%}
+ .walking .children .node small{display:none}
+ .walking .children .node button{padding:7px 10px}
+ .walking .children .node b{font-size:14px}
+ .walking .pager{position:static;margin:4px auto}
+ .walking .empty{margin:12px 0;width:100%}
+}
 </style>
 <header>
 <svg viewBox="0 0 32 32" fill="none" stroke="#76e2c4" stroke-width="2.3"><path d="M4 6l8-3 8 4 8-3v22l-8 3-8-4-8 3zM12 3v22M20 7v22"/></svg>
@@ -195,7 +280,24 @@ aside .inlinePlay{display:inline-block;width:auto;padding:5px 11px;font-size:13p
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M15 3v18"/></svg></button></div>
 <main>
 <div id="map">
-<div id="mode"><div id="caption" role="status"></div><button id="launch" hidden>▶ Akışı oynat</button><button id="dependencies" hidden>Bağımlılıkları göster</button></div>
+<div id="mode"><div id="caption" role="status"></div><button id="explore" hidden>Keşfet</button><button id="target" hidden>Hedef seç</button><button id="launch" hidden>▶ Akışı oynat</button><button id="dependencies" hidden>Bağımlılıkları göster</button></div>
+<div id="walk" hidden>
+<div id="walkbar">
+<button id="leave">← Haritaya dön</button>
+<button id="undo" title="Önceki düğüme dön (←)">↶ Geri al</button>
+<button id="forward" title="Tek çıkıştan ilerle (→)">İleri →</button>
+<button id="replay">▶ Yolu oynat</button>
+</div>
+<div id="walkfilter"><div id="groups" role="group" aria-label="Bağlantı türü"></div>
+<input id="local" type="search" placeholder="Dallarda ara" aria-label="Dallarda ara" autocomplete="off"></div>
+</div>
+<dialog id="destinations" aria-labelledby="dest-title">
+<div class="dialoghead"><h2 id="dest-title">Hedef seç</h2><button id="dismiss" aria-label="Kapat">✕</button></div>
+<div id="start"></div>
+<input id="findtarget" type="search" placeholder="Metot, dosya veya API yolu ara" aria-label="Erişilebilir hedeflerde ara" autocomplete="off">
+<small id="resultcount" role="status"></small>
+<div id="routes"></div>
+</dialog>
 <div id="viewport" tabindex="0" aria-label="İlişki haritası"><div id="tree"></div></div>
 <footer><span id="legend"></span><div class="controls"><button id="minus" aria-label="Uzaklaştır">−</button><button id="fit">Sığdır</button><button id="plus" aria-label="Yakınlaştır">+</button></div></footer>
 <section id="player" hidden aria-label="Akış oynatıcı">
