@@ -1,0 +1,13 @@
+name: dart_atlas
+description: A local Dart CLI for exploring source-level dependencies and tracing potential changes.
+version: 0.1.0-dev.1
+publish_to: none
+environment:
+  sdk: ^3.11.0
+dependencies:
+  analyzer: 10.0.1
+  path: ^1.9.0
+dev_dependencies:
+  test: ^1.26.0
+executables:
+  dartatlas: dartatlas

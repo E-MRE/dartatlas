@@ -1,0 +1,8 @@
+.dart_tool/
+.runs/
+.dartatlas/
+coverage/
+.DS_Store
+
+graph.json
+scan.json
