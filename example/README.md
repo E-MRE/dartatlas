@@ -10,7 +10,7 @@ Open `bookshop.html` and try these walkthroughs.
 
 ## Data journey
 
-Open **Data journey → Guide → Book**, select `rawIsbn` and choose **Where to?**. Compare the JSON key `book_isbn`, the catalog endpoint and the reading list write. Play a path, return and choose a different branch. Switch to **Code view**, choose a new value, search the whole project for `BookCubit.load isbn` and choose **Where from?** to follow the parameter upstream to `rawIsbn`.
+Open **Data journey → Guide → BookPage**, select `rawIsbn` and choose **Where to?**. Compare the JSON key `book_isbn`, the catalog endpoint and the reading list write. Play a path, return and choose a different branch. Switch to **Code view**, choose a new value, search the whole project for `BookCubit.load isbn` and choose **Where from?** to follow the parameter upstream to `rawIsbn`.
 
 ## Screen route
 

@@ -54,7 +54,7 @@ Haritayı aynı konumda yeniden üretip sayfayı yenilediğinde her kayıt günc
 
 ## Veri yolculuğu
 
-1. Kitapçı demosunda **Veri yolculuğu → Rehber → Kitap → Ham ISBN** yolunu izle. Arama isteğe bağlı. Ekran ve alan adlarını birlikte arayabilirsin. Türkçe karşılıklar kod adlarından türetilir. Projedeki özgün adlar da görünür.
+1. Kitapçı demosunda **Veri yolculuğu → Rehber → BookPage → rawIsbn** yolunu izle. Arama isteğe bağlı. Ekran ve alan adlarını birlikte arayabilirsin. Simgeler proje kodundaki adlarıyla görünür. Arama bazı Türkçe karşılıkları da tanır.
 2. **Nereye gidiyor?** bölümünde sunucu isteğini, `book_isbn` alanını ve okuma listesine yazmayı ayrı ayrı incele. Dar ekranda **Tüm sonuçlar** ile hedef değiştir. Aynı hedefe giden yollar birlikte gösterilir.
 3. **Yolu oynat** ile haritada ilerle. **Kod adımları** aynı yolun bütün satırlarını açar. **Teknik görünüm** içinde API, JSON ve Yazma filtrelerini kullanabilir, **Sonraki adımı seç** ile dalları tek tek izleyebilirsin.
 4. **Teknik görünüm** içinde **Değer seç** ile geri dön. Gerekirse **Tüm projede ara** ile kapsamı genişlet. `BookCubit.load isbn` ara, parametreyi seç ve **Nereden geliyor?** ile ilk alana kadar geri git. **Testler** taranmış test dosyalarını dahil eder.

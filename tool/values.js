@@ -295,10 +295,10 @@ function valueWorkspace(snapshot){
   }
   const baseNote=ui('Yollar koddan çıkarılan olasılıklardır. Gerçek veriler okunmaz.','Paths are inferred from code. No runtime data is read.');
   // The guide and the code view share the selected value, graph and player.
-  const tr=!english,words=s=>journeyWords(s,tr);
+  const aliases=raw=>journeyWords(raw,true)+' '+journeyWords(raw,false);
   const fold=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ı','i');
   const textInput=i=>points[i][2]==='property'&&/\.text$/.test(points[i][1]);
-  const pageName=id=>words(nodes[id].name);
+  const pageName=id=>nodes[id].name;
   const file=id=>m.path(points[id][0]);
   let byOwner;
   const guided=btn(ui('Rehber','Guide'),()=>mode(true));
@@ -323,9 +323,9 @@ function valueWorkspace(snapshot){
     cache.set(id,ids);
     return ids;
   }
-  const titleFor=i=>words(points[i][1]);
+  const titleFor=i=>points[i][1];
   const rankValue=i=>textInput(i)?0:({field:1,variable:1,parameter:2,local:3,json:4,api:5})[points[i][2]]??6;
-  const compare=new Intl.Collator(tr?'tr':'en',{numeric:true}).compare;
+  const compare=new Intl.Collator('en',{numeric:true}).compare;
   const byValue=(a,b)=>rankValue(a)-rankValue(b)||compare(titleFor(a),titleFor(b))||
     compare(file(a),file(b))||points[a][3]-points[b][3];
   function sourceInfo(label,detail){
@@ -352,9 +352,9 @@ function valueWorkspace(snapshot){
       .sort((a,b)=>Number(!!navigation.tours(b.page).length)-Number(!!navigation.tours(a.page).length)||
         compare(pageName(a.page),pageName(b.page)));
     const local=scope!=null&&!navigation.page(scope)&&!allValues;
-    const pageTerms=s=>fold(pageName(s.page)+' '+name(s.page)+' '+s.title+' '+m.path(s.page));
+    const pageTerms=s=>fold(pageName(s.page)+' '+aliases(pageName(s.page))+' '+s.title+' '+m.path(s.page));
     const pageMatches=s=>match(pageTerms(s));
-    const valueMatches=(i,context='')=>!terms.length||match(context+' '+(searchIndex[i]??=fold(labels[i]+' '+titleFor(i))));
+    const valueMatches=(i,context='')=>!terms.length||match(context+' '+(searchIndex[i]??=fold(labels[i]+' '+aliases(titleFor(i)))));
     const visible=pages.filter(s=>{
       const context=pageTerms(s);
       return match(context)||pageIds(s.page).some(i=>allowed(points[i][0])&&valueMatches(i,context));
@@ -380,7 +380,8 @@ function valueWorkspace(snapshot){
       if(featured!==linked)left.append(el('h5',linked?ui('Servis bağlantısı bulunanlar','Linked to services'):ui('Diğer ekranlar','Other screens')));
       featured=linked;
       const b=btn('',()=>openPage(s.page),'jPick');
-      b.append(icon('page'),el('b',pageName(s.page)),el('small',name(s.page)));
+      b.append(icon('page'),el('b',pageName(s.page)));
+      if(s.title?.startsWith('/'))b.append(el('small',s.title));
       if(visible.some(t=>t.page!==s.page&&name(t.page)===name(s.page)))b.append(el('small',m.path(s.page)));
       b.setAttribute('aria-pressed',s.page===selectedPage&&!allValues);left.append(b);
     }
@@ -415,7 +416,8 @@ function valueWorkspace(snapshot){
       }else if(needsTests)action=ui('Testleri dahil et','Include tests');
       else if(direction)action=ui('Kaynağı izle','Trace source');
       const desc=el('span');
-      desc.append(el('b',titleFor(i)),el('small',display(i)+detail));
+      desc.append(el('b',titleFor(i)));
+      if(detail)desc.append(el('small',detail.slice(3)));
       if(textInput(i))b.append(icon('field'));
       b.append(desc,el('span',action+(b.disabled?'':' →')));
       return b;
@@ -497,7 +499,7 @@ function valueWorkspace(snapshot){
     else if(kind==='api')result=ui('Sunucuya giden istekte kullanılabilir','May be used in a server request');
     else if(kind==='json')result=ui('Veri paketindeki alan adı','Field name in the data');
     else if(kind==='sink')result=label==='Text'?ui('Metin olarak gösterilebilir','May appear as text'):ui('Bir yazma işleminde kullanılabilir','May be used in a write');
-    const stages=[[ui('Seçtiğin değer','Selected value'),titleFor(first),display(first)]];
+    const stages=[[ui('Seçtiğin değer','Selected value'),titleFor(first),name(points[first][0])]];
     const seen=new Set();
     for(const step of path.slice(1,-1)){
       const [owner,x,k]=points[step.id];
@@ -506,7 +508,7 @@ function valueWorkspace(snapshot){
       if(step.edge?.[2]==='element'){
         key='element';caption=back?ui('Öğenin geldiği koleksiyon','Collection containing the item'):ui('Listeden bir öğe alınabilir','An item may be read from the list');
       }else if(k==='call'&&action){key=x;caption=action}
-      else if(k==='parameter'&&x!==points[first][1]&&!/^(this|context|value|input|data|request|state|json|key)$/.test(x)&&words(x)!==titleFor(first)){
+      else if(k==='parameter'&&!/^(this|context|value|input|data|request|state|json|key)$/.test(x)&&x!==titleFor(first)){
         key='param'+x;caption=ui('Bu adla aktarılır','Passed under this name');detail=name(owner);
       }else if(k==='operation'&&x!=='String'){key='op'+x;caption=ui('İşleme girer','Used in an operation');detail=name(owner)}
       else if(k==='object'){key='object';caption=ui('Bir nesnede taşınır','Carried in an object');detail=name(owner)}
@@ -514,7 +516,7 @@ function valueWorkspace(snapshot){
       else if(k==='state'){key='state';caption=ui('Ekran durumuyla eşleşebilir','May be linked to screen state');detail=name(owner)}
       if(!key||seen.has(key))continue;
       seen.add(key);
-      stages.push([caption,action?x:k==='parameter'?words(x):x,detail===x?name(owner):detail]);
+      stages.push([caption,x,detail===x?name(owner):detail]);
     }
     const out=back||item.stop?display(last):kind==='api'?(endpoint||name(o)):end;
     stages.push([result,out,kind==='api'?part+' · '+name(o):name(o)]);
