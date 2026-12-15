@@ -1,0 +1,18 @@
+.dart_tool/
+.runs/
+.dartatlas/
+coverage/
+.DS_Store
+
+graph.json
+scan.json
+build/
+.pub/
+
+# Repository-only previews, review workflows and release tooling.
+/docs/
+/.github/
+/scripts/
+/AGENTS.md
+/.release-please-manifest.json
+/release-please-config.json
