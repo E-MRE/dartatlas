@@ -451,6 +451,111 @@ aside .inlinePlay{display:inline-block;width:auto;padding:5px 11px;font-size:13p
 .vRow.vGuess{border-left:2px dashed #b5792b}
 .vRow.vGuess b{color:#865210}
 @media(max-width:560px){#values{padding:11px;gap:8px}#values .vBar button{font-size:12px;padding:7px}#valuesButton{font-size:12px}}
+#values{width:min(1000px,96vw);height:min(840px,94dvh);padding:0;gap:0;box-shadow:0 24px 90px #12293538}
+#values[open]{gap:0}
+#values .dialoghead{padding:16px 24px;border-bottom:1px solid var(--line)}
+#values h2{margin-right:auto;letter-spacing:-.03em}
+#values .jTabs,.jVariants,.jActions{display:flex;gap:4px;flex-wrap:wrap}
+#values .jTabs{width:fit-content;padding:3px;background:#eaf0f1;border-radius:10px}
+#values .jTabs button,.jVariants button{font-size:13px;font-weight:600;color:#415761;padding:8px 13px}
+#values .jTabs [aria-pressed=true]{background:white;color:#075d50;box-shadow:0 2px 4px #182a341a}
+#values input{width:calc(100% - 48px);margin:16px 24px 0;padding:12px 16px}
+#values input[hidden]{display:none}
+#valueBody{padding:14px 24px;scrollbar-gutter:auto}
+#valueBody.jGuide{padding:0;display:flex;flex-direction:column}
+#valueNote{padding:10px 24px;border-top:1px solid var(--line);margin:0}
+#values .jIntro{padding:18px 24px;flex:none}
+#values .jIntro .jTabs{float:right;margin-left:10px}
+#values .jBack,#values .jUp{font-size:13px;color:var(--accent);font-weight:650;padding:4px 0;margin-bottom:4px}
+#values h3,#values h4,#values h5{margin:0;line-height:1.25;color:var(--ink);text-transform:none;letter-spacing:normal}
+#values h3{font-size:23px;letter-spacing:-.025em}
+#values h4{font-size:15px;margin:14px 0 8px}
+#values h5{font-size:12px;color:#4d6370;margin:20px 0 6px}
+#values .jIntro p{margin:5px 0 0;font-size:14px}
+.jLayout{display:grid;grid-template-columns:35% minmax(0,1fr);min-height:0;flex:1;border-top:1px solid var(--line)}
+.jList,.jDetail{overflow:auto;scrollbar-color:#9cb6b5 transparent;scrollbar-width:thin;padding:20px 24px 32px}
+.jList{background:#f5f8f9;border-right:1px solid var(--line)}
+#values .jList h4:first-child{margin:0 0 9px}
+.jUp{display:none}
+.jPick,.jValue{width:100%;padding:12px 15px;overflow-wrap:anywhere;line-height:1.35;font-size:15px}
+.jPick{margin:1px 0;position:relative;padding-right:26px}
+.jPick:after{content:'›';position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:21px;color:var(--accent)}
+.jPick[aria-pressed=true]{background:#d9f0e9;color:#064e43;box-shadow:inset 3px 0 #087660}
+#values .jPick[aria-pressed=true] small{color:#285e56}
+#values .jDetail h3{font-size:20px}
+#values .jDetail h4{margin-top:24px}
+.jValue{display:flex;align-items:center;gap:16px;justify-content:space-between;border-bottom:1px solid var(--line);border-radius:0;padding:15px 6px}
+.jValue span:last-child{flex:none;font-size:13px;color:var(--accent);font-weight:650;max-width:36%}
+.jValue:hover,.jPick:hover{background:#e4f3ee}
+#values .jValue small,#values .jPick small{margin:3px 0 0}
+.jMore{margin-top:16px;font-weight:600;color:var(--accent)}
+#values .jFile summary{font-weight:650}
+#values .jFile small{font-weight:400}
+.jVariants{margin:12px 0 0;border-bottom:1px solid var(--line)}
+.jVariants button{border-radius:0}
+.jVariants button[aria-pressed=true]{color:var(--accent);box-shadow:inset 0 -3px var(--accent)}
+.jRail{padding:0;margin:20px 0 16px;list-style:none}
+.jRail li{padding:0 0 19px 28px;position:relative;font-size:14px}
+.jRail li:before{content:'';position:absolute;left:2px;top:5px;width:10px;height:10px;border:2px solid #248372;border-radius:50%;background:white;z-index:1}
+.jRail li:not(:last-child):after{content:'';position:absolute;left:8px;top:12px;height:100%;border-left:2px dotted #80afa2}
+.jRail li:last-child{padding-bottom:0}
+.jRail li:last-child:before{background:#147262}
+.jRail li span{color:#3e5965}
+.jRail li b{display:block;font-size:17px;color:#075c50}
+#values .jRail small{margin:0;font-family:var(--mono)}
+.jActions{gap:8px;position:sticky;bottom:-32px;padding:12px 0;background:white;border-top:1px solid var(--line)}
+.jActions button{font-size:14px;font-weight:600;border:1px solid var(--line);padding:10px 14px}
+.jPlay{background:var(--accent);color:white}
+.jPlay:hover{background:#084f44}
+#values :focus-visible{outline:3px solid #237869;outline-offset:-2px}
+#values ::selection{color:#063d36;background:#c0e9dd}
+#values input{caret-color:var(--accent)}
+@media(max-width:700px),(max-height:550px){
+ #values{height:100dvh;max-height:100dvh;width:100vw;max-width:100vw;border:0;border-radius:0;padding:0}
+ #values .dialoghead{padding:10px 14px;gap:5px}
+ #values .dialoghead h2{font-size:17px}
+ #values .jTabs button{font-size:12px;padding:8px}
+ #values input{margin:10px 14px 0;width:calc(100% - 28px)}
+ #valueBody,#values .jIntro,.jList,.jDetail{padding:14px}
+ #values h3{font-size:19px}
+ #values .jIntro .jTabs{float:none;margin:0 0 10px}
+ #values .jIntro p{font-size:13px}
+ #values #valueNote{padding:8px 14px;line-height:1.35}
+ .jLayout{display:block;flex:none}
+ .jList,.jDetail{overflow:visible;border:0}
+ .jDetail,.jChosen .jList{display:none}
+ .jChosen .jDetail,.jUp{display:block}
+ .jActions{bottom:0}
+ #values .jDetail h3{font-size:17px}
+ #valueClose{padding:6px}
+}
+@media(max-width:420px){
+ #values .dialoghead .jTabs{order:3;width:100%}
+ #values .dialoghead .jTabs button{flex:1;text-align:center}
+}
+#values .jSource{margin:3px 0 0}
+#values .jSource summary{font-size:12px;background:none;color:var(--accent);padding:0;border:0;width:fit-content;margin:0}
+#values .jSource small{font-family:var(--mono)}
+#values .jGuide svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;color:#187663;flex:none}
+.jPick:has(svg){padding-left:40px}
+.jPick svg{position:absolute;left:11px;top:13px}
+.jValue span:first-of-type{flex:1;min-width:0}
+.jAnswer{background:#e3f4ee;padding:18px 18px 18px 52px;border-radius:10px;position:relative}
+#values .jAnswer h3{color:#084d40;line-height:1.35}
+#values .jAnswer svg{position:absolute;left:17px;top:20px;width:22px;height:22px}
+#values .jAnswer small{font:13px/1.45 var(--mono);color:#245d52;margin:6px 0 0}
+.jRail{isolation:isolate}
+.jActions{z-index:2;bottom:-1px}
+.jDetail{padding-bottom:0}
+#values .jIntro:has(.jBack){padding-block:12px}
+#values .jGuide>p{margin:18px 24px;font-size:15px}
+#values .jGuide .jIntro:has(.jBack) .jTabs{margin-top:14px}
+@media(max-width:700px),(max-height:550px){
+ #values .jGuide .jIntro:has(.jBack) .jTabs{margin:0 0 8px}
+ .jAnswer{padding:12px 12px 12px 40px}
+ #values .jAnswer svg{left:11px;top:14px;width:18px;height:18px}
+ #values .jGuide.jChosen .jIntro:not(:has(.jBack)){display:none}
+}
 </style>
 <header>
 <svg viewBox="0 0 32 32" fill="none" stroke="#76e2c4" stroke-width="2.3"><path d="M4 6l8-3 8 4 8-3v22l-8 3-8-4-8 3zM12 3v22M20 7v22"/></svg>

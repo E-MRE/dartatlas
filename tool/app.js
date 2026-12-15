@@ -492,3 +492,4 @@ if(typeof history!=='undefined' && history.state){
   input.value=saved.query||'';
 }
 refresh();
+if(typeof location!=='undefined'&&location.hash==='#journey'&&!$('#valuesButton').hidden)$('#valuesButton').click();

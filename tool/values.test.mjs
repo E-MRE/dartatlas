@@ -55,3 +55,24 @@ test('a JSON round trip preserves the key in either direction',()=>{
     assert.deepEqual(Array.from(ends,x=>x.path.at(-1).id),[target]);
   }
 });
+
+const {journeyWords,journeyGroups}=vm.runInNewContext(
+  readFileSync(new URL('values.js',import.meta.url),'utf8')+';({journeyWords,journeyGroups})');
+test('friendly search labels keep unknown and non-Latin identifiers usable',()=>{
+  assert.equal(journeyWords('LoginPage',true),'Giriş');
+  assert.equal(journeyWords('_phoneController.text',true),'Telefon');
+  assert.equal(journeyWords('_phoneController.text',false),'Phone');
+  assert.equal(journeyWords('注文番号',true),'注文番号');
+  assert.equal(journeyWords('UnlistedName',true),'Unlisted Name');
+});
+test('group by destination identity, retain variants, and separate truncated paths',()=>{
+  const points=[[0,'x','local'],[1,'name','json'],[2,'name','json'],[3,'body','api']];
+  const path=(id,stop='')=>({path:[{id:0},{id}],stop});
+  const items=[path(1),path(2),path(1),path(3),path(1,'cycle')];
+  const groups=journeyGroups(items,points,false);
+  assert.deepEqual(Array.from(groups,g=>[g.type,g.last,g.paths.length]),
+    [['api',3,1],['json',1,2],['json',2,1],['partial',1,1]]);
+  assert.equal(groups[1].paths[1],items[2]);
+  assert.equal(journeyGroups(items,points,true)[0].type,'source');
+  assert.equal(journeyGroups([{path:[{id:0}]}],points,true).length,0);
+});

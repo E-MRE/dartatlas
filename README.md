@@ -72,10 +72,10 @@ Open the generated HTML in a modern browser with Map.groupBy and CSS zoom. Selec
 
 ### Data journey
 
-1. Open **Data journey**, search for `rawIsbn` in the demo and select the field in `BookPage`. The current selection sets the initial scope. Use **Search whole project** to widen it.
-2. Choose **Where to?** and follow the value through `trim` into `isbn`. Filter by **JSON** for `book_isbn`, **API** for the book address or **Writes** for the reading list.
-3. Expand a path. Select a step to inspect its source declaration or **Play path** to animate it. **Back to data journey** restores the expanded result. Use **Choose next step** to follow a branch manually. Click any breadcrumb to backtrack.
-4. Select the `isbn` parameter of `BookCubit.load`. Choose **Where from?** to trace it back to the original field. Search accepts a method name and value name together. Toggle **Tests** to include scanned tests.
+1. In the demo, open **Data journey → Guide → Book → Raw Isbn**. Search is optional. You can combine a screen name and a value. Display labels are derived from identifiers and the original symbols remain visible.
+2. Under **Where to?**, compare the server request, the `book_isbn` field and the reading list write. On narrow screens, use **All results** to change destinations. Paths to the same destination are grouped together.
+3. **Play path** opens the map. **Code steps** opens the full evidence for the selected path. In **Code view**, filter by API, JSON or Writes and follow branches with **Choose next step**.
+4. In **Code view**, use **Choose value** and **Search whole project** if needed. Search for `BookCubit.load isbn`, select the parameter and choose **Where from?** to trace it back to the original field. Toggle **Tests** to include scanned tests.
 
 The analyzer connects assignments, arguments, returns, fields and transformations. Flutter scans also look for callback bindings and typed Bloc state consumers. Dashed links are inferred. Different instances of the same type, dynamic dispatch, conditions and repeated writes can yield extra or missing paths. Automatic search is bounded to 24 additional steps and a limited number of branches. Choose an intermediate step to continue. An empty result cannot rule out a flow.
 

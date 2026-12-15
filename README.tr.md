@@ -54,10 +54,10 @@ Haritayı aynı konumda yeniden üretip sayfayı yenilediğinde her kayıt günc
 
 ## Veri yolculuğu
 
-1. Kitapçı demosunda **Veri yolculuğu**’nu aç. `rawIsbn` ara ve `BookPage` alanını seç. Bir tanım seçiliyse arama o kapsamda başlar. **Tüm projede ara** ile kapsamı genişlet.
-2. **Nereye gidiyor?** altında değerin `trim` işleminden geçip `isbn` değişkenine ulaşmasını incele. **JSON** filtresi `book_isbn` alanını, **API** filtresi kitap adresini, **Yazma** filtresi okuma listesine ekleme işlemini gösterir.
-3. Bir yolu aç. Adımlara tıklayarak kaynakta ilişkiyi kuran tanıma git veya **Yolu oynat** ile haritada izle. **Veri yolculuğuna dön** açık sonucu korur. **Sonraki adımı seç** ile bir dalı kendin izle. Üstteki düğmeler önceki adımlara döner.
-4. `BookCubit.load` metodundaki `isbn` parametresini seç ve **Nereden geliyor?** ile ilk alana kadar geri git. Aramada metot ve değer adını birlikte kullanabilirsin. Test dosyalarını **Testler** ile dahil et.
+1. Kitapçı demosunda **Veri yolculuğu → Rehber → Kitap → Ham ISBN** yolunu izle. Arama isteğe bağlı. Ekran ve alan adlarını birlikte arayabilirsin. Türkçe karşılıklar kod adlarından türetilir. Projedeki özgün adlar da görünür.
+2. **Nereye gidiyor?** bölümünde sunucu isteğini, `book_isbn` alanını ve okuma listesine yazmayı ayrı ayrı incele. Dar ekranda **Tüm sonuçlar** ile hedef değiştir. Aynı hedefe giden yollar birlikte gösterilir.
+3. **Yolu oynat** ile haritada ilerle. **Kod adımları** aynı yolun bütün satırlarını açar. **Teknik görünüm** içinde API, JSON ve Yazma filtrelerini kullanabilir, **Sonraki adımı seç** ile dalları tek tek izleyebilirsin.
+4. **Teknik görünüm** içinde **Değer seç** ile geri dön. Gerekirse **Tüm projede ara** ile kapsamı genişlet. `BookCubit.load isbn` ara, parametreyi seç ve **Nereden geliyor?** ile ilk alana kadar geri git. **Testler** taranmış test dosyalarını dahil eder.
 
 DartAtlas atama, argüman, dönüş, nesne alanı ve dönüşüm bağlantılarını çözümler. Flutter taramasında callback ve türü belirlenebilen Bloc bağlantılarını da arar. Kesikli bağlantılar olasılık belirtir. Aynı türün farklı örnekleri, dinamik çağrılar, koşullar ve tekrarlanan yazmalar eksik veya fazladan yollar üretebilir. Otomatik arama en fazla 24 adım ilerler. Sınıra ulaşırsan bir ara adımı seçerek devam et. Sonuç bulunmaması veri akışının imkânsız olduğunu kanıtlamaz.
 
