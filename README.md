@@ -124,6 +124,8 @@ Scan traverses lib, bin and test. Use `--no-tests` to skip test. Diagnostics go 
 
 The `dart_atlas/1` snapshot has nodes and directed edges. File IDs are relative paths. Declaration IDs combine the file path, declaration offset and element kind. They are valid for one snapshot and can change when the source moves. A parent ID encodes containment. Edges point from a consumer to its dependency, with the source line on the consumer side.
 
+Class impact also includes explicit generic type arguments such as `read<Cart>()` and `Builder<Cart>`. These dependencies do not imply a method call.
+
 Impact walks incoming edges and returns each reachable consumer once with the edge toward the requested target. Names must be unique. Use an exact ID when a name is ambiguous. File impact follows imports. Class impact includes the class and its members. Use `Cart` for a class, `Cart()` for its unnamed constructor. A callback tear-off creates a `references` edge, distinct from a `calls` edge. Local functions have their own declaration and call targets. A missing edge does not imply safety. Dynamic dispatch, providers, generated routes, exports, test coverage and runtime configuration require additional analysis. Local variables are metadata on the containing declaration.
 
 The low-level `floorplan` command exports files, symbols and imports for a custom architecture.json. The optional adapter below builds the architecture and HTML automatically.

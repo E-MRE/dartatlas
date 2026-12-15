@@ -271,6 +271,15 @@ class _Visitor extends RecursiveAstVisitor<void> {
     super.visitForEachPartsWithDeclaration(n);
   }
 
+  // Generic lookups and builders depend on a type without calling it.
+  @override
+  void visitNamedType(NamedType n) {
+    if (n.parent is TypeArgumentList) {
+      edge(n, 'typeArgument', g.id(n.element));
+    }
+    super.visitNamedType(n);
+  }
+
   @override
   void visitArgumentList(ArgumentList n) {
     arguments(n);

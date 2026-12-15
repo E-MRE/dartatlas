@@ -21,6 +21,10 @@ void checkout(){dispatch(Cart());}
 void Function() later(Cart cart)=>cart.add;
 void dynamicCall(dynamic cart)=>cart.add();
 void outer(){void inner(){checkout();}inner();}
+T read<T>() => throw UnimplementedError();
+class Builder<T> {}
+void lookup() {read<Cart>(); Builder<Cart>();}
+void unrelated() {read<String>();}
 class Item {Item.named();}
 class Product extends Item {Product():super.named();void use(){}}
 void buy(){Product();}
@@ -77,6 +81,13 @@ Price sum(Price a, Price b)=>a+b;
       links.any((x) => x.contains(' calls ') && x.endsWith('named')),
       isTrue,
     );
+  });
+  test('generic reads and builders affect a class without invoking it', () {
+    expect(links.where((x) => x == 'lookup typeArgument Cart'), hasLength(2));
+    expect(links, isNot(contains('lookup calls Cart')));
+    final hits = impact(graph, 'Cart').map((h) => h['node']['name']);
+    expect(hits.where((name) => name == 'lookup'), hasLength(1));
+    expect(hits, isNot(contains('unrelated')));
   });
   test('bare class and explicit constructor have distinct impact', () {
     expect(
