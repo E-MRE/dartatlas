@@ -91,6 +91,7 @@ function createExplorer(player){
     forward.disabled=all.length!==1;
     $('#savePath').disabled=turn===1;
     replay.disabled=turn===1;
+    pinWalk.hidden=cycle||turn===1||typeof trail[0].id!=='number';
     $('#caption').textContent=ui('Keşif · ','Explore · Step ')+turn+ui('. adım · ',' · ')+quantity(shown.length,'dal','branches');
     $('#legend').textContent=cycle?ui('Döngü saptandı','Cycle detected'):all.length>1?ui('İlerlemek için bir dal seç','Choose a branch to continue'):all.length?ui('Tek dal · İleri →','One branch · Next →'):ui('Bağlantı sonu','End of path');
     const children=shown.map(item=>{
@@ -166,22 +167,71 @@ function createExplorer(player){
     cancel();
     player.replay(stepsFor(path,endpoint));
   }
-  function preview(paths,endpoint){
+  // Keep the pinned prefix independent of selection and tab changes.
+  let pinned;
+  function pins(tools,route){
+    if(view===3)return;
+    const id=view===1?navigation.page(selected)?.page??selected:selected;
+    const eligible=Number.isInteger(id)&&nodes[id].kind!=='file';
+    if(!eligible&&!pinned)return;
+    tools.hidden=false;
+    if(pinned){
+      const label=btn(ui('Başlangıç · ','Start · ')+name(pinned[0].id)+
+        (pinned.length>1?' → '+name(pinned.at(-1).id):''),()=>select(pinned[0].id),'pinLabel');
+      label.title=loc(pinned[0].id);
+      tools.append(label);
+      if(eligible&&id!==pinned.at(-1).id)
+        tools.append(btn(ui('Bitiş seç','Set end'),()=>connect(id,route),'primary'));
+    }
+    if(eligible&&(!pinned||id!==pinned[0].id||pinned.length>1)){
+      tools.append(btn(pinned?ui('Başlangıcı değiştir','Replace start'):ui('Başlangıç seç','Set start'),()=>{
+        pinned=[{id}];refresh();
+      }));
+    }
+    if(pinned)tools.append(btn(ui('Temizle','Clear'),()=>{pinned=null;refresh()}));
+  }
+  function connect(id,route){
+    const screensOnly=pinned.length===1&&!!navigation.page(pinned[0].id)&&!!navigation.page(id);
+    let prefix=pinned;
+    if(screensOnly){
+      const first=navigation.page(pinned[0].id).page;
+      id=navigation.page(id).page;
+      prefix=route[0]?.id===first?route.slice():[{id:first}];
+    }
+    const paths=screensOnly&&prefix.length>1&&prefix.at(-1).id===id?[[]]:
+      screensOnly?screenPaths(prefix,id,navigation.exits):
+      finder.routes(prefix,id,finder.reachable(prefix,new Set(),id));
+    const labels=prefix.map(x=>name(x.id));
+    if(prefix.at(-1).id!==id)labels.push(name(id));
+    $('#start').textContent=labels.join(' → ');
+    search.hidden=true;
+    preview(paths,null,prefix,screensOnly,true);
+    dialog.showModal();
+  }
+  function preview(paths,endpoint,prefix=trail,screensOnly=false,fixed=false){
     results.replaceChildren();
     $('#filters').hidden=true;
     $('#resultcount').textContent=endpoint?ui('Hazır API yolu','Guided API path'):paths.length===1?ui('Önerilen yol','Suggested path'):ui('Farklı ilk dallardan ','Distinct starting branches · ')+paths.length+ui(' yol',' paths');
-    results.append(btn(ui('← Hedeflere dön','← Back to targets'),matches,'returnResults'));
+    if(!paths.length){
+      $('#resultcount').textContent=ui('Yol bulunamadı','No path found');
+      results.append(el('p',ui('Bu yönde yeni bir bağlantı bulunamadı. Statik analiz bazı geçişleri çözemeyebilir.','No new path in this direction. Static analysis can miss transitions.')));
+      return;
+    }
+    if(!fixed)results.append(btn(ui('← Hedeflere dön','← Back to targets'),matches,'returnResults'));
     if(paths.length>1){
       const compare=el('details');
       compare.append(el('summary',ui('Alternatifleri karşılaştır','Compare alternatives')));
-      const record=(path,i)=>({title:ui('Yol ','Path ')+(i+1),steps:path.map(x=>[x.id,x.type]),labels:path.map(x=>name(x.id))});
+      const record=(suffix,i)=>{
+        const path=[...prefix,...suffix];
+        return {title:ui('Yol ','Path ')+(i+1),steps:path.map(x=>[x.id,x.type]),labels:path.map(x=>name(x.id))};
+      };
       for(let i=1;i<paths.length;i++)compare.append(comparison(record(paths[0],0),record(paths[i],i)));
       results.append(compare);
     }
     for(const path of paths){
-      const full=[...trail,...path];
+      const full=[...prefix,...path];
       const block=el('article');
-      const steps=stepsFor(full,endpoint);
+      const steps=screensOnly?journeys.sequence(full):stepsFor(full,endpoint);
       const summary=steps.some(x=>x.inferred)?ui('Olası bağlantı içerir','Includes an inferred link'):
         full.some(x=>x.type==='references')?ui('Metot referansı içerir','Includes a method reference'):ui('Doğrudan kod kanıtı','Direct code evidence');
       block.append(el('b',quantity(steps.length,'adım','steps')+' · '+summary));
@@ -192,14 +242,17 @@ function createExplorer(player){
         ol.append(li);
       }
       const detail=el('details');detail.open=paths.length===1;
-      const first=steps[trail.length]?.title;
+      const first=steps[prefix.length]?.title;
       const end=steps.at(-1).title;
       detail.append(el('summary',first&&first!==end?first+' → '+end:end),ol);
       block.append(detail);
       const actions=el('div',null,'routeActions');
-      actions.append(btn(ui('▶ Yolu oynat','▶ Play path'),()=>{dialog.close();play(full,endpoint)},'primary'));
-      if(!endpoint)actions.append(btn(ui('Yolu aç','Open path'),()=>{dialog.close();change(full,true)}));
-      if(!endpoint)actions.append(btn(ui('☆ Yolu kaydet','☆ Save path'),()=>{dialog.close();library.save(full)}));
+      actions.append(btn(ui('▶ Yolu oynat','▶ Play path'),()=>{dialog.close();screensOnly?journeys.play(full):play(full,endpoint)},'primary'));
+      if(!endpoint)actions.append(btn(ui('Yolu aç','Open path'),()=>{dialog.close();
+        if(screensOnly)return journeys.resume(full);
+        if(fixed){view=2;select(full[0].id)}
+        change(full,true)}));
+      if(!endpoint)actions.append(btn(ui('☆ Yolu kaydet','☆ Save path'),()=>{dialog.close();library.save(full,screensOnly)}));
       block.append(actions);
       results.append(block);
     }
@@ -271,7 +324,7 @@ function createExplorer(player){
     found=finder.reachable(trail);
     endpoints=finder.endpoints(trail,found);
     $('#start').textContent=(trail.length>1?ui('Devam noktası · ','Continue from · '):ui('Başlangıç · ','Start · '))+name(here().id);
-    search.value='';autoFilter=true;filter=endpoints.length&&found.size>12?'api':'';
+    search.hidden=false;search.value='';autoFilter=true;filter=endpoints.length&&found.size>12?'api':'';
     matches();
     dialog.showModal();
     search.focus();
@@ -290,6 +343,11 @@ function createExplorer(player){
   undo.onclick=()=>{if(trail.length>1)change(trail.slice(0,-1))};
   forward.onclick=()=>{if(all.length===1)advance(all[0])};
   replay.onclick=()=>{if(trail.length>1)play(trail)};
+  const pinWalk=btn(ui('Adımları sabitle','Pin steps'),()=>{
+    pinned=trail.slice();
+    refresh();
+  });
+  $('#walkbar').append(pinWalk);
   $('#leave').onclick=()=>refresh();
   document.addEventListener('keydown',e=>{
     if(!active()||$('#library').open||dialog.open||!$('#player').hidden||e.defaultPrevented||e.altKey||e.metaKey||e.ctrlKey||
@@ -297,5 +355,5 @@ function createExplorer(player){
     const actions={ArrowLeft:undo,ArrowRight:forward,Escape:$('#leave')};
     if(Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key].click()}
   });
-  return {update,advance,draw,active,saveRoute:path=>library.save(path,true)};
+  return {pins,update,advance,draw,active,saveRoute:path=>library.save(path,true)};
 }

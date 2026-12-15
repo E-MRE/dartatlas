@@ -77,6 +77,7 @@ extension _FlutterHints on _Visitor {
         a.name.label.name: a.expression,
     };
     final id = g.id(type);
+    interactionSite(n, id, type?.name);
     if (id != null)
       hint(n, 'creation', {'type': id, 'args': args.keys.toList()});
     if (type?.name == 'AutoRoute') {

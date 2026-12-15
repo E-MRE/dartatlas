@@ -122,5 +122,14 @@ export function dashboard(graph, traces, cards, ui = tr => tr) {
     s.entries=[...entries];
     s.links=[...links];
   }
-  return {nodes,edges,flows,screens,estimated,routeCount:routes.length,fallback:!traces.length && cards[0]?.filename};
+  const event=e=>({...e,target:ids.get(e.target)});
+  const interactions=[];
+  for(const h of hints){
+    const owner=ids.get(h.owner);
+    if(owner==null)continue;
+    if(h.kind==='handler')interactions.push({...h,owner,events:h.events.map(event)});
+    if(h.kind==='site')interactions.push({...h,owner,type:ids.get(h.type),
+      bindings:h.bindings.map(b=>({...event(b),events:b.events.map(event)}))});
+  }
+  return {nodes,edges,flows,screens,interactions,estimated,routeCount:routes.length,fallback:!traces.length && cards[0]?.filename};
 }

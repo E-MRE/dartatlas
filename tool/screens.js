@@ -136,14 +136,14 @@ function screenWorkspace(){
   const head=()=>route.at(-1)?.id;
   function start(id){route=[{id}];finished=false;select(id)}
   function resume(path){
-    if(route.length>1&&!confirm(ui('Açık ekran rotası değiştirilsin mi?','Replace the current screen route?')))return;
+    if(route.length>1&&!route.every((step,i)=>step===path[i])&&!confirm(ui('Açık ekran rotası değiştirilsin mi?','Replace the current screen route?')))return;
     view=1;route=path;finished=false;select(head());
   }
   function add(step){
     route.push(step);select(head());
   }
-  function play(path){
-    const sequence=path.map((step,i)=>{
+  function sequence(path){
+    return path.map((step,i)=>{
       const screen=navigation.page(step.id);
       const [owner,,,line]=step.evidence?.at(-1)||[step.id,null,null,nodes[step.id].line];
       return {id:step.id,owner,line,title:name(step.id),role:'Ekran',inferred:i>0,
@@ -151,7 +151,9 @@ function screenWorkspace(){
           name(owner)+ui(' içinde hedef oluşturuluyor. Geçiş koşullara bağlı olabilir.',' constructs the destination. Navigation may depend on conditions.'),
         tours:navigation.tours(step.id)};
     });
-    player.replay(sequence);
+  }
+  function play(path){
+    player.replay(sequence(path));
   }
   function actions(page){
     const items=navigation.tours(page);
@@ -174,6 +176,55 @@ function screenWorkspace(){
     const service=actions(screen.page);
     if(service)body.append(service);
     const groups=navigation.anatomy(screen.page);
+    const {paths,truncated}=triggerPaths(screen.page,groups,data.interactions||[],nodes,m,navigation.tours(screen.page));
+    const roles={
+      trigger:ui('Tetikleyici','Trigger'),lifecycle:ui('Yaşam döngüsü','Lifecycle'),
+      binding:ui('Olası aktarım','Possible binding'),reference:ui('Fonksiyon referansı','Function reference'),
+      call:ui('Çağrı','Call'),empty:ui('Boş dal','Empty branch'),unknown:ui('Çözülemedi','Unresolved'),
+      stop:ui('Döngü veya derinlik sınırı','Cycle or depth limit')
+    };
+    function playback(path){
+      return path.map(s=>{
+        const role=roles[s.kind]+(s.conditional?ui(' · Koşullu',' · Conditional'):'');
+        const title=s.title||(s.id==null?roles[s.kind]:name(s.id));
+        const reason={
+          trigger:ui('Bu özellik için bir fonksiyon veriliyor.','A callback is supplied here.'),
+          lifecycle:ui('Bu metodu Flutter çağırabilir.','Flutter may invoke this method.'),
+          binding:ui('Bu kullanımda kurucuya verilen fonksiyon izleniyor.','Following the callback supplied at this construction site.'),
+          reference:ui('Fonksiyon değer olarak aktarılıyor.','The function is passed as a value.'),
+          call:ui('Kaynakta çağrı var. Çalışması koşullara bağlı olabilir.','A call is present in source. Execution may depend on conditions.'),
+          empty:ui('Bu dal boş veya null.','This branch is empty or null.'),
+          unknown:ui('Devam eden bir proje içi çağrı çözülemedi.','No further project call could be resolved.'),
+          stop:ui('İzleme burada durdu.','Tracing stopped here.')
+        }[s.kind];
+        return {...s,title,role,heading:role,reason,inferred:['binding','unknown','stop'].includes(s.kind)};
+      });
+    }
+    const sequences=paths.map(playback).sort((a,b)=>Number(!!b.at(-1).tours?.length)-Number(!!a.at(-1).tours?.length));
+    function triggers(q){
+      const items=sequences.filter(seq=>seq.some(s=>(s.title+' '+s.role+' '+loc(s.owner,s.line)).toLowerCase().includes(q)));
+      if(!items.length&&!truncated)return;
+      const d=el('details');d.open=true;
+      d.append(el('summary',ui('Etkileşimler ve yaşam döngüsü','Interactions and lifecycle')+' · '+items.length));
+      if(truncated)d.append(el('p',ui('Tarama sınırına ulaşıldı. Bazı dallar eksik olabilir.','Scan limit reached. Some branches may be missing.')));
+      const grouped=Map.groupBy(items,seq=>seq[0].title);
+      for(const [title,branches] of grouped){
+        const group=el('details');
+        group.open=!!q||branches.some(seq=>seq.at(-1).tours?.length);
+        group.append(el('summary',title+' · '+branches.length));
+        list(branches,seq=>{
+          const first=seq[0],last=seq.at(-1),site=first.context;
+          const b=btn('▶ '+last.title,()=>{dialog.close();player.replay(seq)},'triggerPath');
+          const tags=[...new Set(seq.slice(1).map(s=>s.role))];
+          if(last.tours?.length)tags.push(last.tours[0].f.tour.api);
+          b.append(el('small',tags.join(' · ')),el('small',loc(first.owner,first.line)+(first.column?' · '+first.column:'')+(site?' · '+name(site.owner)+' @'+site.line+':'+site.column:'')));
+          if(seq.some(s=>s.kind==='binding'))b.append(el('small',seq.slice(1,-1).map(s=>s.title).join(' → ')));
+          group.append(b);
+        },group);
+        d.append(group);
+      }
+      matches.append(d);
+    }
     const titles={widgets:ui('Widget’lar','Widgets'),state:ui('State ve üst sınıflar','State and supertypes'),
       methods:ui('Metotlar','Methods'),fields:ui('Alanlar','Fields'),cubits:'Cubit / Bloc',
       services:ui('Servisler ve veri kaynakları','Services and data sources'),tests:ui('Doğrudan test bağlantıları','Direct test links')};
@@ -185,6 +236,7 @@ function screenWorkspace(){
     function draw(){
       const q=search.value.trim().toLowerCase();
       matches.replaceChildren();
+      triggers(q);
       function show(item,parent){
         const direct=nodes[item].parent===screen.page;
         const b=btn(name(item),()=>{dialog.close();view=0;select(item)});
@@ -222,6 +274,7 @@ function screenWorkspace(){
     strip.hidden=view!==1||!route.length;
     tools.hidden=!screen;
     tools.replaceChildren();
+    explorer.pins(tools,finished?[]:route);
     if(screen){
       tools.append(btn(ui('Ekran içeriği','Screen contents'),()=>inspectPage(screen.page),'contentButton'));
       if(!route.length)tools.append(btn(ui('Rota oluştur','Start route'),()=>start(screen.page),'primary'));
@@ -246,7 +299,7 @@ function screenWorkspace(){
         btn(ui('☆ Kaydet','☆ Save'),()=>explorer.saveRoute(route)));
     }
     controls.append(btn(ui('Kapat','Close'),()=>{
-      if(route.length>1&&!confirm(ui('Rotayı kapat? Kaydedilmemiş adımlar kaybolur.','Close route? Unsaved steps will be lost.')))return;
+      if(route.length>1&&!route.every((step,i)=>step===path[i])&&!confirm(ui('Rotayı kapat? Kaydedilmemiş adımlar kaybolur.','Close route? Unsaved steps will be lost.')))return;
       route=[];finished=false;refresh();
     }));
     strip.append(controls,steps);steps.scrollLeft=steps.scrollWidth;
@@ -300,5 +353,63 @@ function screenWorkspace(){
     }
     select(item.id);
   }
-  return {update,appendChoices,resume,play,follow,summary};
+  return {update,appendChoices,resume,play,sequence,follow,summary};
+}
+// Each environment belongs to a single widget construction. A forwarded
+// closure runs in the environment where the argument was written.
+function triggerPaths(page,groups,hints,nodes,m,tours){
+  const scope=new Set([page,...groups.widgets,...groups.state]);
+  const sites=Map.groupBy(hints.filter(h=>h.kind==='site'),h=>h.owner);
+  const handlers=new Map(hints.filter(h=>h.kind==='handler').map(h=>[h.owner,h]));
+  const paths=[];
+  let remaining=1500;
+  function follow(events,owner,env,path,visited){
+    for(const e of events){
+      if(--remaining<0)return;
+      const id=e.target,n=nodes[id];
+      const linked=e.kind!=='call'?[]:tours.filter(({f,o})=>f.entry===id&&o.caller===owner&&o.line===e.line);
+      const step={...e,owner,id,tours:linked};
+      if(!n&&e.kind!=='empty')step.kind='unknown';
+      const next=[...path,step];
+      if(!n||linked.length){paths.push(next);continue}
+      if(visited.has(id)||path.length>=15){
+        paths.push([...next,{kind:'stop',owner,line:e.line}]);
+        continue;
+      }
+      const seen=new Set(visited).add(id);
+      if(n.kind==='field'){
+        const match=env.get(id);
+        if(!match){paths.push([...next,{kind:'unknown',owner,line:e.line}]);continue}
+        const {binding,site,parent}=match;
+        follow(binding.events,site.owner,parent,[...next,{
+          kind:'binding',owner:site.owner,line:binding.line,id:site.owner
+        }],seen);
+      }else if(handlers.has(id)&&scope.has(n.parent)){
+        follow(handlers.get(id).events,id,env,next,seen);
+      }else paths.push(next);
+    }
+  }
+  function visit(cls,env,ancestors,context){
+    if(!scope.has(cls)||ancestors.has(cls)||--remaining<0)return;
+    const seen=new Set(ancestors).add(cls);
+    for(const [,to,type] of m.outgoing.get(cls)||[]){
+      if(type==='with'||type==='extends')visit(to,env,seen,context);
+    }
+    for(const owner of m.members(cls)){
+      if(remaining<0)return;
+      const h=handlers.get(owner);
+      if(h?.lifecycle)follow(h.events,owner,env,[{kind:'lifecycle',id:owner,owner,line:h.line,context}],new Set([owner]));
+      for(const site of sites.get(owner)||[]){
+        const child=new Map(env);
+        for(const b of site.bindings){
+          if(b.target!=null)child.set(b.target,{binding:b,site,parent:env});
+          if(b.trigger)follow(b.events,owner,env,[{kind:'trigger',owner,line:b.line,
+            title:nodes[cls].name+'.'+b.name,context,column:site.column}],new Set());
+        }
+        if(scope.has(site.type))visit(site.type,child,seen,context||(site.bindings.length?site:null));
+      }
+    }
+  }
+  visit(page,new Map(),new Set(),null);
+  return {paths,truncated:remaining<0};
 }

@@ -330,12 +330,16 @@ aside .inlinePlay{display:inline-block;width:auto;padding:5px 11px;font-size:13p
  #map:has(#journey:not([hidden])) #viewport,#map:has(#filterPanel:not([hidden])) #viewport,#map:has(#screenTools:not([hidden])) #viewport{min-height:340px;max-height:60dvh}
  #map:has(#player:not([hidden])){height:max(610px,85dvh)}
 }
+#anatomyBody .triggerPath{text-align:left;margin:5px 0;background:#f2f8f6;color:#095a4c;border-left:3px solid #599e8d}
+#anatomyBody .triggerPath:hover{background:#dcf5eb}
+#anatomyBody .triggerPath small{margin-top:4px;line-height:1.45}
 #anatomyBody input{display:block;width:100%;margin:14px 0 10px;border:1px solid #b8d0cc;background:white;color:var(--ink);font-size:16px}
 #anatomyBody input::placeholder{color:var(--dim)}
 #anatomyBody details details{margin-left:12px;border-left:2px solid #b4d4cd}
 #anatomyBody details details summary{background:white;color:var(--accent);padding:7px}
 #filterPanel label:has(:disabled){opacity:.6}
 #screenTools{gap:6px}
+#screenTools .pinLabel{max-width:min(100%,360px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;background:#dcf5eb;color:#095a4c}
 #filterToggle{margin-left:auto}
 #mode:has(#filterToggle) #launch{margin-left:0}
 #journey .routeActions strong{font-size:13px}

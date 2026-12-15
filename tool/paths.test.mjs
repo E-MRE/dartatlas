@@ -65,3 +65,42 @@ test('screen paths use proof, with a separate candidate for each traced origin',
   assert.deepEqual(Array.from(f.endpoints(trail,found),x=>x.o.caller),[2,3]);
   assert.equal(f.endpoints([{id:7}],new Map()).length,0);
 });
+test('screen endpoints retain a manual prefix and distinct directed proofs',()=>{
+  const routes=vm.runInNewContext(source('paths')+';screenPaths');
+  const exits=id=>({1:[2,4],2:[1,3,5],3:[4],5:[4]}[id]||[]).map(to=>({id:to,evidence:[[id,to,'creates',7]]}));
+  const prefix=[{id:1},exits(1)[0]];
+  const paths=routes(prefix,4,exits);
+  assert.deepEqual(Array.from(paths,ids),[[3,4],[5,4]]);
+  assert.equal(paths[0][1].evidence[0][0],3);
+  assert.equal(routes(prefix,1,exits).length,0);
+  assert.equal(routes([{id:4}],1,exits).length,0);
+});
+const {triggerPaths}=vm.runInNewContext(source('screens')+';({triggerPaths})');
+test('two widgets on one line keep their bindings and service origins separate',()=>{
+  const nodes=[{name:'Page'},{name:'Button'},{name:'build',parent:0},{name:'build',parent:1},
+    {kind:'field',parent:1},{kind:'method',parent:0},{kind:'method',parent:0}];
+  const m={members:id=>id===0?[2,5,6]:[3,4],outgoing:new Map()};
+  const site=(column,target)=>({kind:'site',owner:2,type:1,line:6,column,bindings:[
+    {target:4,line:6,events:[{kind:'reference',target,line:6}]}]});
+  const hints=[site(1,5),site(31,6),
+    {kind:'site',owner:3,line:10,bindings:[{name:'onPressed',trigger:true,line:11,events:[
+      {kind:'call',target:4,line:11,conditional:true}]}]},
+    {kind:'handler',owner:5,events:[{kind:'call',target:6,line:18}]},
+    {kind:'handler',owner:6,events:[{kind:'call',target:6,line:19}]}];
+  const tours=[{f:{entry:6},o:{caller:5,line:18}}];
+  const groups={widgets:[1],state:[]};
+  const {paths}=triggerPaths(0,groups,hints,nodes,m,tours);
+  assert.equal(paths.length,2);
+  assert.deepEqual(Array.from(paths,p=>p[0].context.column),[1,31]);
+  assert.deepEqual(Array.from(paths,p=>p[3].id),[5,6]);
+  assert.equal(paths[0][1].conditional,true);
+  assert.equal(paths[0].at(-1).tours.length,1);
+  assert.equal(paths[1].at(-1).kind,'stop');
+});
+test('unbound callbacks and empty lifecycle bodies stay explicit',()=>{
+  const nodes=[{name:'Page'},{name:'initState',parent:0},{kind:'field',parent:0}];
+  const hints=[{kind:'handler',owner:1,lifecycle:true,events:[{kind:'empty'}]},
+    {kind:'site',owner:1,bindings:[{trigger:true,name:'onTap',events:[{kind:'call',target:2}]}]}];
+  const {paths}=triggerPaths(0,{widgets:[],state:[]},hints,nodes,{members:()=>[1],outgoing:new Map()},[]);
+  assert.deepEqual(Array.from(paths,p=>p.at(-1).kind),['empty','unknown']);
+});

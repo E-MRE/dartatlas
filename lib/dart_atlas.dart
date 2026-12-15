@@ -5,10 +5,12 @@ import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
+import 'package:analyzer/dart/element/type.dart' show FunctionType;
 import 'package:path/path.dart' as p;
 
 part 'src/flutter_hints.dart';
 part 'src/traces.dart';
+part 'src/interactions.dart';
 
 typedef Row = Map<String, dynamic>;
 
@@ -149,6 +151,18 @@ class _Visitor extends RecursiveAstVisitor<void> {
       }
     }
     if (g.flutter) {
+      if (n is MethodDeclaration && n.body is! EmptyFunctionBody) {
+        final events = bodyEvents(n.body);
+        if (_lifecycle.contains(e.displayName) ||
+            events.any(
+              (event) => event['target'] != null || event['kind'] == 'empty',
+            )) {
+          hint(n, 'handler', {
+            'events': events,
+            if (_lifecycle.contains(e.displayName)) 'lifecycle': true,
+          });
+        }
+      }
       if (n is VariableDeclaration) capturePath(n.initializer);
       if (n is MethodDeclaration && n.body is ExpressionFunctionBody)
         capturePath((n.body as ExpressionFunctionBody).expression);

@@ -129,3 +129,27 @@ function pathFinder(model,nodes,flows,screens=[]){
   }
   return {branches,filtered,reachable,routes,unwind,endpoints};
 }
+
+// Screen transitions carry the whole proof, including the final construction.
+// Re-run BFS without previous first exits to expose distinct alternatives.
+function screenPaths(prefix,target,exits){
+  const blocked=new Set(prefix.map(s=>s.id)),paths=[],excluded=new Set();
+  if(blocked.has(target))return paths;
+  while(paths.length<3){
+    const queue=[[]],seen=new Set(blocked);
+    let hit;
+    search:for(const path of queue){
+      for(const step of exits((path.at(-1)||prefix.at(-1)).id)){
+        if(seen.has(step.id)||(!path.length&&excluded.has(step.id)))continue;
+        const next=[...path,step];
+        if(step.id===target){hit=next;break search}
+        seen.add(step.id);
+        queue.push(next);
+      }
+    }
+    if(!hit)break;
+    paths.push(hit);
+    excluded.add(hit[0].id);
+  }
+  return paths;
+}

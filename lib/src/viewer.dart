@@ -154,7 +154,9 @@ Future<String> renderMap(
       ],
       'flutterHints': [
         for (final h in graph['flutterHints'] ?? [])
-          if (h['kind'] == 'route' || h['kind'] == 'creation')
+          if (h['kind'] == 'handler' || h['kind'] == 'site')
+            compact(<String, dynamic>{...h}..remove('file'))
+          else if (h['kind'] == 'route' || h['kind'] == 'creation')
             {
               'kind': h['kind'],
               'owner': ids[h['owner']],

@@ -70,6 +70,18 @@ Open the generated HTML in a modern browser with Map.groupBy and CSS zoom. Selec
 - **Flows** follows project-local calls, creations and method references. These branches are possible dependencies, without execution order or branch conditions. A class or folder summarizes outward edges. Optional Flutter request candidates annotate the graph. Dashed defaults depend on the calling context and stay out of impact calculations.
 - **Impact analysis** walks incoming edges and retains one shortest path per consumer. Multiple references in the same declaration are grouped with source lines. A test main can contain many cases. Transitive impact does not predict a failing test or compilation error.
 
+### Choose both endpoints
+
+In Architecture, find `BookCubit.load` and click **Set start**. Switch to Flows, find `ReadingList.save` and click **Set end**. Inspect the call through `BookCubit.remember`. **Replace start** uses the current selection. **Clear** removes the pin.
+
+Two screens use possible navigation transitions. Code paths follow directed links and exclude folder containment. Use **Pin steps** in Explore to keep a manual prefix. An unfinished screen route starting at the pin also supplies its own prefix. Compare, replay or save up to three alternatives with distinct first branches. Static analysis may miss paths.
+
+### Flutter triggers
+
+Open **Screens → BookPage → Screen contents**, search for `onPressed` and play the branch to `BookCubit.load`. At the last step, open **Service paths**. **Back to route** returns to that step.
+
+The viewer follows `onPressed`, `onTap`, `onSubmitted`, `onChanged`, BlocListener and BlocConsumer listeners, and the lifecycle methods `initState`, `didChangeDependencies` and `dispose`. Each branch is a separate possibility. Calls, function references and inferred callback bindings through constructor fields have distinct labels. The viewer flags conditional, empty and unresolved branches. It does not evaluate conditions. Dynamic assignments and custom constructors can break the chain. Depth and work limits bound traversal of large trees.
+
 ### Screen routes
 
 In the demo, open **Screens → LibraryPage → Start route**. Select the BookPage card, then **Finish here**. Replay the sequence and try **Service paths** on the second step. **Back to route** resumes at the same step. Save before reloading or changing languages. Both Screens and Flows list saved routes alongside code paths. A missing or ambiguous transition prevents full replay.

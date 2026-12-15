@@ -15,7 +15,13 @@ class BookCubit {
 }
 
 class BookPage {
-  void build() => BookCubit().load('123');
+  void build() =>
+      BookButton(onPressed: () => BookCubit().load('123')).onPressed();
+}
+
+class BookButton {
+  final void Function() onPressed;
+  BookButton({required this.onPressed});
 }
 
 class LibraryPage {

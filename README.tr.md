@@ -52,6 +52,18 @@ Haritayı aynı konumda yeniden üretip sayfayı yenilediğinde her kayıt günc
 - `dartatlas --git` tarama anında Git'te değişmiş, yeni veya hazırlık alanındaki dosyaları işaretler. İşaret dosya düzeyindedir.
 - `dartatlas --vscode` kaynak satırlarını VS Code ile açar. Yerel projenin tam yolu HTML içine yazılır. Bu dosyayı özel tut.
 
+## Başlangıç ve bitiş seçmek
+
+Mimari’de `BookCubit.load` tanımını bul ve **Başlangıç seç**’e bas. Akışlar’a geçip `ReadingList.save` ara ve **Bitiş seç**’e bas. Aradaki `BookCubit.remember` çağrısını ve kaynak satırlarını görebilirsin. **Başlangıcı değiştir** seçili tanımı başlangıç yapar. **Temizle** işareti kaldırır.
+
+İki ekran seçersen DartAtlas olası ekran geçişlerini arar. Kodda yönlü ilişkileri izler. Klasör hiyerarşisi çağrı sayılmaz. **Keşfet** içinde elle ilerlediysen **Adımları sabitle** ile bu adımları koru. Aynı başlangıçtan oluşturduğun açık ekran rotası da aramaya dahil edilir. Farklı ilk dallardan en fazla üç yolu karşılaştırabilir, oynatabilir ve kaydedebilirsin. Yol bulunamaması statik analizden kaynaklanabilir.
+
+## Flutter tetikleyicileri
+
+**Ekranlar → BookPage → Ekran içeriği** içinde `onPressed` ara. `BookCubit.load` dalını oynat. Son adımda **Servis yolları** ile isteği incele. **Rotaya dön** aynı adıma getirir.
+
+DartAtlas `onPressed`, `onTap`, `onSubmitted`, `onChanged`, BlocListener ve BlocConsumer dinleyicileri ile `initState`, `didChangeDependencies` ve `dispose` metotlarını inceler. Her dal ayrı bir olasılıktır. Çağrı, fonksiyon referansı ve kurucuda bir alana aktarılan callback ayrı gösterilir. Koşullar çalıştırılmaz. Boş dallar ve çözülemeyen bağlantılar işaretlenir. Dinamik atamalar ve özel kurucular eksik kalabilir. Uzun yollar ve büyük widget ağaçlarında tarama sınırlıdır.
+
 ## Ekran rotası oluşturmak
 
 1. Kitapçı demosunda **Ekranlar** sekmesini aç ve `LibraryPage` seç.
