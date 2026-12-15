@@ -1,10 +1,10 @@
 # DartAtlas
 
-[**Kitapçı’yı tarayıcıda dene**](https://dartatlas.web.app/#tr) · [Resimli tur](docs/first-tour.tr.md) · [Kurulum](#bir-kez-kur) · [English](README.md)
+[**Kitapçı’yı tarayıcıda dene**](https://dartatlas.web.app/#tr) · [Resimli tur](https://github.com/E-MRE/dartatlas/blob/main/docs/first-tour.tr.md) · [Kurulum](#bir-kez-kur) · [English](README.md)
 
 Bir Dart veya Flutter projesinde bir düğmenin neyi çağırdığını, bir değerin nereye gittiğini ve bir değişiklikten hangi ekranların etkilenebileceğini tek bir çevrimdışı haritada gör.
 
-![BookPage ve LibraryPage, BookCubit.remember üzerinden ReadingList.save metoduna ulaşıyor.](docs/impact-tr.svg)
+![BookPage ve LibraryPage, BookCubit.remember üzerinden ReadingList.save metoduna ulaşıyor.](https://raw.githubusercontent.com/E-MRE/dartatlas/main/docs/impact-tr.svg)
 
 Kitap ekranından ilerlersen kaydetme işlemini bulursun. Kaydetme işleminden geriye baktığında kütüphanenin de aynı metodu kullandığını görürsün. Test listene ikinci bir ekran eklendi.
 
@@ -15,7 +15,7 @@ Kitap ekranından ilerlersen kaydetme işlemini bulursun. Kaydetme işleminden g
 
 Mimari · BookPage sınıfını seçince lib/shop.dart dosyasını ve içindeki alanları görürsün.
 
-![Mimari · BookPage sınıfını seçince lib/shop.dart dosyasını ve içindeki alanları görürsün.](docs/map1-tr.png)
+![Mimari · BookPage sınıfını seçince lib/shop.dart dosyasını ve içindeki alanları görürsün.](https://raw.githubusercontent.com/E-MRE/dartatlas/main/docs/map1-tr.png)
 
 </details>
 
@@ -24,7 +24,7 @@ Mimari · BookPage sınıfını seçince lib/shop.dart dosyasını ve içindeki 
 
 Ekranlar · LibraryPage içinden BookPage oluşturuluyor. Kesikli çizgi olası geçişi gösterir.
 
-![Ekranlar · LibraryPage içinden BookPage oluşturuluyor. Kesikli çizgi olası geçişi gösterir.](docs/map2-tr.png)
+![Ekranlar · LibraryPage içinden BookPage oluşturuluyor. Kesikli çizgi olası geçişi gösterir.](https://raw.githubusercontent.com/E-MRE/dartatlas/main/docs/map2-tr.png)
 
 </details>
 
@@ -33,7 +33,7 @@ Ekranlar · LibraryPage içinden BookPage oluşturuluyor. Kesikli çizgi olası 
 
 Akışlar · BookCubit.load iki dala ayrılır. Biri kataloğu sorgular, diğeri kitabı listeye ekler.
 
-![Akışlar · BookCubit.load iki dala ayrılır. Biri kataloğu sorgular, diğeri kitabı listeye ekler.](docs/map3-tr.png)
+![Akışlar · BookCubit.load iki dala ayrılır. Biri kataloğu sorgular, diğeri kitabı listeye ekler.](https://raw.githubusercontent.com/E-MRE/dartatlas/main/docs/map3-tr.png)
 
 </details>
 
@@ -42,7 +42,7 @@ Akışlar · BookCubit.load iki dala ayrılır. Biri kataloğu sorgular, diğeri
 
 Veri yolculuğu · rawIsbn, trim işleminden geçerek istek adresindeki isbn değerine ulaşır.
 
-![Veri yolculuğu · rawIsbn, trim işleminden geçerek istek adresindeki isbn değerine ulaşır.](docs/map4-tr.png)
+![Veri yolculuğu · rawIsbn, trim işleminden geçerek istek adresindeki isbn değerine ulaşır.](https://raw.githubusercontent.com/E-MRE/dartatlas/main/docs/map4-tr.png)
 
 </details>
 
@@ -51,7 +51,7 @@ Veri yolculuğu · rawIsbn, trim işleminden geçerek istek adresindeki isbn de�
 
 Etki analizi · ReadingList.save için doğrudan çağrıyı ve ona ulaşan diğer metotları görürsün.
 
-![Etki analizi · ReadingList.save için doğrudan çağrıyı ve ona ulaşan diğer metotları görürsün.](docs/map5-tr.png)
+![Etki analizi · ReadingList.save için doğrudan çağrıyı ve ona ulaşan diğer metotları görürsün.](https://raw.githubusercontent.com/E-MRE/dartatlas/main/docs/map5-tr.png)
 
 </details>
 
@@ -65,7 +65,7 @@ DartAtlas, Dart ve Flutter projelerini tek bir çevrimdışı HTML haritasına d
 
 **Kitap kaydetme işlemini değiştirirsen hangi ekranları test edersin?** Kitapçı turunda Mimari, Ekranlar, Akışlar, Veri yolculuğu ve Etki analizi ile bu soruyu adım adım çöz. Her durakta haritanın ilgili kısmı açılır.
 
-[Resimli proje turu](docs/first-tour.tr.md) · [Etkileşimli demoyu indir](https://github.com/E-MRE/dartatlas/raw/refs/heads/main/docs/bookshop.html)
+[Resimli proje turu](https://github.com/E-MRE/dartatlas/blob/main/docs/first-tour.tr.md) · [Etkileşimli demoyu indir](https://github.com/E-MRE/dartatlas/raw/refs/heads/main/docs/bookshop.html)
 
 İndirdiğin HTML dosyasını tarayıcıda aç. **TR** düğmesine basıp **İlk tur**’u seç. DartAtlas kuruluysa `dartatlas --demo` komutuyla da aynı turu açabilirsin.
 
@@ -73,16 +73,22 @@ Yer imi simgesi **Kayıtlı yollar** listesini açar. Bir simgenin adını görm
 
 ## Bir kez kur
 
-DartAtlas kaynak klasöründe çalıştır.
+Dart 3.11 veya daha yeni bir Dart 3 sürümüyle paketi pub.dev üzerinden kur. Paket adı `dart_atlas`, terminal komutu `dartatlas`.
 
 ```sh
-dart pub get
-dart pub global activate --source path .
+dart pub global activate dart_atlas
 dartatlas --version
 dartatlas --demo
 ```
 
-Kurulum bu klasöre bağlıdır. Klasörü taşırsan komutu yeniden etkinleştir. Terminal komutu bulamazsa macOS ve Linux için `$HOME/.pub-cache/bin` dizinini PATH'e ekle veya `dart pub global run dart_atlas:dartatlas --demo` çalıştır. Kaldırmak için `dart pub global deactivate dart_atlas` kullan.
+Terminal komutu bulamazsa `dart pub global run dart_atlas:dartatlas --demo` çalıştır. macOS ve Linux’ta `$HOME/.pub-cache/bin` dizinini PATH’e ekleyebilirsin. Güncellemek için kurulum komutunu tekrarla. Kaldırmak için `dart pub global deactivate dart_atlas` çalıştır.
+
+<details>
+<summary>Kaynak koddan kurulum</summary>
+
+DartAtlas klasöründe `dart pub get` ve ardından `dart pub global activate --source path .` çalıştır. Klasörü taşırsan yeni konumda tekrar etkinleştir.
+
+</details>
 
 ## Projeni aç
 

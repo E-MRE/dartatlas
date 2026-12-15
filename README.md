@@ -1,10 +1,10 @@
 # DartAtlas
 
-[**Try the bookshop in your browser**](https://dartatlas.web.app/#en) · [Illustrated tour](docs/first-tour.md) · [Install](#install-from-a-local-checkout) · [Türkçe](README.tr.md)
+[**Try the bookshop in your browser**](https://dartatlas.web.app/#en) · [Illustrated tour](https://github.com/E-MRE/dartatlas/blob/main/docs/first-tour.md) · [Install](#install) · [Türkçe](README.tr.md)
 
 Explore a Dart or Flutter project in one offline map. Trace a button to a service, follow a value through the code, and find screens worth testing before you change a method.
 
-![BookPage and LibraryPage reach ReadingList.save through BookCubit.remember.](docs/impact-en.svg)
+![BookPage and LibraryPage reach ReadingList.save through BookCubit.remember.](https://raw.githubusercontent.com/E-MRE/dartatlas/main/docs/impact-en.svg)
 
 Follow the book screen and you find the save operation. Trace callers back from save and you discover that the library uses it too. That’s a second screen for your test plan.
 
@@ -15,7 +15,7 @@ Follow the book screen and you find the save operation. Trace callers back from 
 
 Architecture · Select BookPage to see lib/shop.dart and the members it defines.
 
-![Architecture · Select BookPage to see lib/shop.dart and the members it defines.](docs/map1-en.png)
+![Architecture · Select BookPage to see lib/shop.dart and the members it defines.](https://raw.githubusercontent.com/E-MRE/dartatlas/main/docs/map1-en.png)
 
 </details>
 
@@ -24,7 +24,7 @@ Architecture · Select BookPage to see lib/shop.dart and the members it defines.
 
 Screens · LibraryPage creates BookPage. A dashed line marks the possible transition.
 
-![Screens · LibraryPage creates BookPage. A dashed line marks the possible transition.](docs/map2-en.png)
+![Screens · LibraryPage creates BookPage. A dashed line marks the possible transition.](https://raw.githubusercontent.com/E-MRE/dartatlas/main/docs/map2-en.png)
 
 </details>
 
@@ -33,7 +33,7 @@ Screens · LibraryPage creates BookPage. A dashed line marks the possible transi
 
 Flows · BookCubit.load branches to a catalog lookup and a reading list write.
 
-![Flows · BookCubit.load branches to a catalog lookup and a reading list write.](docs/map3-en.png)
+![Flows · BookCubit.load branches to a catalog lookup and a reading list write.](https://raw.githubusercontent.com/E-MRE/dartatlas/main/docs/map3-en.png)
 
 </details>
 
@@ -42,7 +42,7 @@ Flows · BookCubit.load branches to a catalog lookup and a reading list write.
 
 Data journey · Follow rawIsbn through trim into the isbn used in the request URL.
 
-![Data journey · Follow rawIsbn through trim into the isbn used in the request URL.](docs/map4-en.png)
+![Data journey · Follow rawIsbn through trim into the isbn used in the request URL.](https://raw.githubusercontent.com/E-MRE/dartatlas/main/docs/map4-en.png)
 
 </details>
 
@@ -51,7 +51,7 @@ Data journey · Follow rawIsbn through trim into the isbn used in the request UR
 
 Impact analysis · Start at ReadingList.save and trace the direct caller and its callers.
 
-![Impact analysis · Start at ReadingList.save and trace the direct caller and its callers.](docs/map5-en.png)
+![Impact analysis · Start at ReadingList.save and trace the direct caller and its callers.](https://raw.githubusercontent.com/E-MRE/dartatlas/main/docs/map5-en.png)
 
 </details>
 
@@ -67,24 +67,30 @@ Explore a Dart or Flutter package as a single offline HTML map. Find callers, co
 
 **You’re changing how a book gets saved. Which screens need a test?** Follow the bookshop example through Architecture, Screens, Flows, Data journey and Impact analysis. Each stop opens a working map and gives you a question to answer.
 
-[Start the illustrated tour](docs/first-tour.md) · [Türkçe tur](docs/first-tour.tr.md) · [Download the interactive demo](https://github.com/E-MRE/dartatlas/raw/refs/heads/main/docs/bookshop.html)
+[Start the illustrated tour](https://github.com/E-MRE/dartatlas/blob/main/docs/first-tour.md) · [Türkçe tur](https://github.com/E-MRE/dartatlas/blob/main/docs/first-tour.tr.md) · [Download the interactive demo](https://github.com/E-MRE/dartatlas/raw/refs/heads/main/docs/bookshop.html)
 
 Open the downloaded HTML file in a browser and choose **First tour**. No setup or account is needed to run the file. Already installed? Run `dartatlas --demo --lang en`.
 
 The bookmark icon opens **Saved paths**. Hover over an icon or use Tab to focus it and see its label.
 
-## Install from a local checkout
+## Install
 
-This development release is distributed from source. Use Dart 3.11 or newer in the Dart 3 series. From the DartAtlas directory run
+Use Dart 3.11 or a newer Dart 3 release. The package name is `dart_atlas` and the executable is `dartatlas`.
 
 ```sh
-dart pub get
-dart pub global activate --source path .
+dart pub global activate dart_atlas
 dartatlas --version
 dartatlas --demo --lang en
 ```
 
-Keep this checkout in place. If the executable is missing from PATH, use `dart pub global run dart_atlas:dartatlas --demo` or add the pub cache bin directory to PATH (normally `$HOME/.pub-cache/bin` on macOS/Linux). Run activation again after upgrading. Remove with `dart pub global deactivate dart_atlas`.
+If the command is missing from PATH, run `dart pub global run dart_atlas:dartatlas --demo --lang en` or add the pub cache bin directory to PATH (normally `$HOME/.pub-cache/bin` on macOS/Linux). Repeat activation to upgrade. Remove with `dart pub global deactivate dart_atlas`.
+
+<details>
+<summary>Install from a local checkout</summary>
+
+In the DartAtlas directory, run `dart pub get` followed by `dart pub global activate --source path .`. Keep the checkout in place and reactivate if you move it.
+
+</details>
 
 ## Map your project
 

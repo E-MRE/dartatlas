@@ -1,3 +1,7 @@
+## 0.1.0
+
+- Install the CLI with `dart pub global activate dart_atlas` and run `dartatlas --demo` without a local checkout.
+
 ## 0.1.0-rc.1
 
 - Trace values in either direction through assignments, calls, JSON keys, state and request bodies. Start with the guide or inspect individual code steps.
