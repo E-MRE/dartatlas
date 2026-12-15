@@ -1,5 +1,62 @@
 # DartAtlas
 
+[**Try the bookshop in your browser**](https://dartatlas.web.app/#en) · [Illustrated tour](docs/first-tour.md) · [Install](#install-from-a-local-checkout) · [Türkçe](README.tr.md)
+
+Explore a Dart or Flutter project in one offline map. Trace a button to a service, follow a value through the code, and find screens worth testing before you change a method.
+
+![BookPage and LibraryPage reach ReadingList.save through BookCubit.remember.](docs/impact-en.svg)
+
+Follow the book screen and you find the save operation. Trace callers back from save and you discover that the library uses it too. That’s a second screen for your test plan.
+
+## What are you trying to find?
+
+<details>
+<summary>Which file defines this screen?</summary>
+
+Architecture · Select BookPage to see lib/shop.dart and the members it defines.
+
+![Architecture · Select BookPage to see lib/shop.dart and the members it defines.](docs/map1-en.png)
+
+</details>
+
+<details>
+<summary>How could a user reach this screen?</summary>
+
+Screens · LibraryPage creates BookPage. A dashed line marks the possible transition.
+
+![Screens · LibraryPage creates BookPage. A dashed line marks the possible transition.](docs/map2-en.png)
+
+</details>
+
+<details>
+<summary>What else happens when a book loads?</summary>
+
+Flows · BookCubit.load branches to a catalog lookup and a reading list write.
+
+![Flows · BookCubit.load branches to a catalog lookup and a reading list write.](docs/map3-en.png)
+
+</details>
+
+<details>
+<summary>Where are spaces removed from the book number?</summary>
+
+Data journey · Follow rawIsbn through trim into the isbn used in the request URL.
+
+![Data journey · Follow rawIsbn through trim into the isbn used in the request URL.](docs/map4-en.png)
+
+</details>
+
+<details>
+<summary>Which callers should I check before editing this method?</summary>
+
+Impact analysis · Start at ReadingList.save and trace the direct caller and its callers.
+
+![Impact analysis · Start at ReadingList.save and trace the direct caller and its callers.](docs/map5-en.png)
+
+</details>
+
+DartAtlas derives possible paths without running your app. Dynamic links can be missed. Maps can include file paths and service addresses.
+
 > Six months from now, retrace in seconds the code path you spent hours understanding today.
 
 Explore a Dart or Flutter package as a single offline HTML map. Find callers, compare possible paths and replay a code walkthrough without running the application. The viewer runs in a modern browser. It needs no server, Node.js or Floorplan.
@@ -14,7 +71,7 @@ Explore a Dart or Flutter package as a single offline HTML map. Find callers, co
 
 Open the downloaded HTML file in a browser and choose **First tour**. No setup or account is needed to run the file. Already installed? Run `dartatlas --demo --lang en`.
 
-[![The third stop asks what loading a book triggers. The map branches to fetch and remember.](docs/step3-en.png)](docs/first-tour.md)
+The bookmark icon opens **Saved paths**. Hover over an icon or use Tab to focus it and see its label.
 
 ## Install from a local checkout
 

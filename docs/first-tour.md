@@ -8,7 +8,8 @@ This tour covers all four tabs and the Data journey tool. You’ll find the book
 
 ## Start here
 
-- **In a browser**, [download the bookshop map](https://github.com/E-MRE/dartatlas/raw/refs/heads/main/docs/bookshop.html). If GitHub shows code, use **Download raw file** on the [file page](bookshop.html). Open the downloaded file in a browser and choose **First tour**.
+- [Open the bookshop in your browser](https://dartatlas.web.app/#en) and choose **First tour**.
+- **For offline use**, [download the bookshop map](https://github.com/E-MRE/dartatlas/raw/refs/heads/main/docs/bookshop.html). If GitHub shows code, use **Download raw file** on the [file page](bookshop.html). Open the downloaded file in a browser and choose **First tour**.
 - **With DartAtlas installed**, run `dartatlas --demo --lang en` and choose **First tour**.
 - **On this page**, use the screenshots. Try answering each question before revealing the answer.
 

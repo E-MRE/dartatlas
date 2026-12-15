@@ -580,6 +580,56 @@ aside .inlinePlay{display:inline-block;width:auto;padding:5px 11px;font-size:13p
  #values .jAnswer svg{left:11px;top:14px;width:18px;height:18px}
  #values .jGuide.jChosen .jIntro:not(:has(.jBack)){display:none}
 }
+/* Contextual map actions */
+#map #mode{padding:9px 14px;gap:7px;flex-wrap:nowrap;flex:none;align-items:center;background:white;border-bottom:1px solid var(--line)}
+#map #mode #caption{min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin-right:auto;font-size:13px}
+#mode #screenTools:not([hidden]){display:contents}
+#mode button[data-stowed]{display:none!important}
+#map #mode button{border:1px solid var(--line);background:white;color:var(--accent);font-size:13px;font-weight:600;white-space:nowrap;padding:9px 12px;margin:0;line-height:1.3;min-height:38px;flex:none}
+#map #mode .pinLabel{max-width:140px}
+#map #mode button:hover,#map #mode #filterToggle[aria-expanded=true]{background:var(--mint)}
+#map #mode .mainAction{background:var(--accent);color:white;border-color:var(--accent)}
+#map #mode .mainAction:hover{background:#064f40}
+#mode #moreActions{order:10}
+#map #mode button.toolIcon,.bar .toolIcon{display:inline-grid;place-items:center;padding:0;position:relative;width:38px;height:38px}
+.toolIcon svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none;pointer-events:none}
+#moreActions svg{stroke-width:3}
+#mode .filtered:after{content:'';position:absolute;right:3px;top:3px;background:var(--blue);width:7px;height:7px;border-radius:50%}
+#toolHint{position:fixed;pointer-events:none;z-index:50;background:#102b34;color:white;border-radius:6px;font-size:13px;max-width:min(300px,90vw);padding:6px 10px;box-shadow:0 4px 12px #17364620;overflow-wrap:anywhere}
+#actionMenu{width:min(370px,94vw);border:1px solid var(--line);border-radius:16px;color:var(--ink);box-shadow:0 16px 60px #18333b29;padding:16px;max-height:85dvh}
+#actionMenu::backdrop{background:#10273350}
+#actionMenu h3{display:flex;justify-content:space-between;align-items:center;margin:0 0 6px;font-size:17px}
+#actionMenu .menuItem{display:block;width:100%;white-space:normal;padding:12px 9px;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+#actionMenu small{display:block;font-size:13px;font-weight:400;color:var(--dim);margin-top:4px}
+@media(max-width:900px){
+ #map #mode{padding:7px 9px;gap:5px}
+ #map #mode button{font-size:12px;padding:9px 8px;min-height:40px}
+ #map #mode button.toolIcon{width:40px;height:40px}
+ #map:has(#screenTools:not([hidden])):has(#journey[hidden]):has(#filterPanel[hidden]):has(#player[hidden]):has(#walk[hidden]){height:61dvh}
+ #map:has(#screenTools:not([hidden])) #viewport{min-height:220px;max-height:none}
+ main.wide #map:has(#screenTools:not([hidden])):has(#journey[hidden]):has(#filterPanel[hidden]):has(#player[hidden]):has(#walk[hidden]){height:calc(100dvh - 129px)}
+}
+@media(max-width:560px){
+ #map #mode{flex-wrap:wrap}
+ #map #mode #caption{display:none}
+ #map #mode .mainAction{margin-right:auto}
+ #actionMenu{margin:auto auto 0;width:100%;max-width:100%;border-radius:18px 18px 0 0;padding:14px 18px 24px}
+}
+@media(max-width:560px){
+ #map:has(#walk[hidden]) #tree:not(.summaryTree){display:block;width:100%;padding:16px 14px;min-height:0}
+ #map:has(#walk[hidden]) #tree .branch{display:block}
+ #map:has(#walk[hidden]) #tree .node{width:100%;max-width:100%}
+ #map:has(#walk[hidden]) #tree .children{padding-left:15px;margin:0 0 0 12px;border-left:1.5px solid #7e9ca6}
+ #map:has(#walk[hidden]) #tree .children>.branch{padding:8px 0 0}
+ #map:has(#walk[hidden]) #tree .children:before,#map:has(#walk[hidden]) #tree .children>.branch:before,#map:has(#walk[hidden]) #tree .arrow{display:none}
+ #map:has(#walk[hidden]) #tree .children>.branch:after{width:15px;top:44px;left:-15px;border-top:1.5px solid #7e9ca6}
+ #map:has(#walk[hidden]) #tree .pager{position:static;margin:5px auto}
+ #map:has(#walk[hidden]) #tree .node>button:first-child{padding:9px 12px}
+ #map:has(#walk[hidden]) #tree .expand{width:40px;height:40px;flex:none}
+ #map:has(#walk[hidden]) #tree .node.root small{font-size:13px}
+ #map:has(#walk[hidden]) #tree .node b{font-size:15px}
+ #map:has(#walk[hidden]) #tree .node.root b{font-size:17px}
+}
 </style>
 <header>
 <svg viewBox="0 0 32 32" fill="none" stroke="#76e2c4" stroke-width="2.3"><path d="M4 6l8-3 8 4 8-3v22l-8 3-8-4-8 3zM12 3v22M20 7v22"/></svg>
@@ -599,9 +649,9 @@ aside .inlinePlay{display:inline-block;width:auto;padding:5px 11px;font-size:13p
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M15 3v18"/></svg></button></div>
 <main>
 <div id="map">
-<div id="mode"><div id="caption" role="status"></div><button id="valuesButton" hidden></button><button id="filterToggle"></button><button id="saved" hidden></button><button id="explore" hidden>Keşfet</button><button id="target" hidden>Hedef seç</button><button id="launch" hidden>▶ Akışı oynat</button><button id="dependencies" hidden>Bağımlılıkları göster</button></div>
+<div id="mode"><div id="caption" role="status"></div><button id="valuesButton" hidden></button><button id="filterToggle"></button><button id="saved" hidden></button><button id="explore" hidden>Keşfet</button><button id="target" hidden>Hedef seç</button><button id="launch" hidden>▶ Akışı oynat</button><button id="dependencies" hidden>Bağımlılıkları göster</button><div id="screenTools" hidden></div><button id="moreActions" hidden aria-haspopup="dialog"></button></div>
+<dialog id="actionMenu"></dialog>
 <div id="filterPanel" hidden></div>
-<div id="screenTools" hidden></div>
 <div id="journey" hidden></div>
 <dialog id="values" aria-labelledby="valueTitle">
 <div class="dialoghead"><h2 id="valueTitle"></h2><button id="valueClose">✕</button></div>
@@ -3192,6 +3242,110 @@ function valueWorkspace(snapshot){
   };
 }
 
+// Keep the action itself visible when a menu would contain just one choice.
+function splitActions(items,limit){
+  return items.length<=limit+1?[items,[]]:[items.slice(0,limit),items.slice(limit)];
+}
+
+function mapToolbar(){
+  const bar=$('#mode'),more=$('#moreActions'),menu=$('#actionMenu');
+  const help={
+    target:ui('Ulaşabileceğin yolları karşılaştır.','Compare reachable paths.'),
+    saved:ui('Kaydettiğin yolları yeniden aç.','Reopen a saved path.'),
+    valuesButton:ui('Bir değerin kaynağını veya kullanımını izle.','Trace the source or uses of a value.'),
+    explore:ui('Dalları adım adım kendin seç.','Choose each branch yourself.'),
+    launch:ui('Servis yolunu haritada izle.','Replay a service path on the map.'),
+  };
+  const label=b=>b.textContent.replace(/^[★▶]\s*/,'').trim();
+  const icons={
+    saved:'M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4Z',
+    filterToggle:'M3 7h4m5 0h9M3 17h9m5 0h4 M7 7a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0 M12 17a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0',
+    moreActions:'M4 12h1m6.5 0h1m6.5 0h1',
+    reset:'M4 4v6h6M4 10a8 8 0 1 1 1 7',
+  };
+  function icon(b,text){
+    if(!b.querySelector('svg')){
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+      const path=document.createElementNS(svg.namespaceURI,'path');
+      path.setAttribute('d',icons[b.id]);svg.append(path);
+      b.replaceChildren(svg);
+    }
+    b.classList.add('toolIcon');b.setAttribute('aria-label',text);b.dataset.tip=text;
+  }
+  icon($('#reset'),$('#reset').textContent);
+  icon(more,ui('Diğer işlemler','More actions'));
+  icon($('#saved'),label($('#saved')));
+  const tip=el('div');tip.id='toolHint';tip.hidden=true;document.body.append(tip);
+  function show(e){
+    const b=e.target.closest('button[data-tip]');
+    if(!b||e.pointerType==='touch')return;
+    tip.textContent=b.dataset.tip;tip.hidden=false;
+    const r=b.getBoundingClientRect();
+    tip.style.left=Math.max(6,Math.min(innerWidth-tip.offsetWidth-6,r.left+(r.width-tip.offsetWidth)/2))+'px';
+    tip.style.top=(r.bottom+8+tip.offsetHeight<innerHeight?r.bottom+6:r.top-tip.offsetHeight-6)+'px';
+  }
+  function hide(){tip.hidden=true}
+  for(const event of ['pointerover','focusin'])document.addEventListener(event,show);
+  for(const event of ['pointerout','focusout','pointerdown','click','scroll','keydown'])document.addEventListener(event,hide,true);
+  let overflow=[],menuItems=[];
+  function layout(){
+    hide();
+    const filter=$('#filterToggle');
+    const title=filter.textContent.trim()||filter.getAttribute('aria-label')||ui('Filtreler','Filters');
+    icon(filter,title);
+    filter.classList.toggle('filtered',title.includes('•')||title.includes(' · '));
+    const available=[...bar.querySelectorAll('button')].filter(b=>b!==more&&!b.hidden&&!b.closest('[hidden]')&&
+      !(b===filter&&!$('#walk').hidden));
+    const width=bar.clientWidth;
+    if(!width)return;
+    const priority=b=>{
+      if(b.id==='explore'||b.classList.contains('contentButton'))return 0;
+      if(b.id==='launch'||b.classList.contains('primary')||b.id==='dependencies')return 1;
+      if(b.id==='target'&&!$('#walk').hidden)return 1;
+      if(b.id==='valuesButton'&&width>=560)return 2;
+      if(b.id==='filterToggle')return 3;
+      if(b.id==='saved')return 4;
+      if(b.classList.contains('pinLabel'))return 5;
+      if(b.id==='valuesButton')return 6;
+      return 7;
+    };
+    const sorted=available.sort((a,b)=>priority(a)-priority(b));
+    const limit=width<360?2:width<560?3:width<740?4:5;
+    const [direct,rest]=splitActions(sorted,limit);
+    overflow=rest;
+    for(const b of available){
+      b.toggleAttribute('data-stowed',rest.includes(b));
+      b.classList.toggle('mainAction',direct[0]===b&&!b.classList.contains('toolIcon'));
+      b.style.order=priority(b);
+      if(!b.classList.contains('toolIcon'))b.dataset.tip=help[b.id]||b.title||label(b);
+    }
+    more.hidden=!rest.length;
+    if(menu.open&&menuItems.some((b,i)=>b!==rest[i]))menu.close();
+  }
+  more.onclick=()=>{
+    const heading=el('h3',more.dataset.tip);
+    const close=btn('✕',()=>menu.close());close.setAttribute('aria-label',ui('Kapat','Close'));heading.append(close);
+    menu.replaceChildren(heading);
+    for(const action of overflow){
+      const item=btn(action.getAttribute('aria-label')||label(action),()=>{menu.close();action.click()},'menuItem');
+      item.disabled=action.disabled;
+      if(help[action.id])item.append(el('small',help[action.id]));
+      menu.append(item);
+    }
+    menuItems=overflow;menu.showModal();
+  };
+  menu.addEventListener('click',e=>{if(e.target===menu)menu.close()});
+  new ResizeObserver(layout).observe(bar);
+  const observer=new MutationObserver(records=>{
+    if(records.some(r=>r.target!==more&&(r.target!==$('#filterToggle')||!r.target.querySelector('svg'))))layout();
+  });
+  observer.observe(bar,{attributes:true,attributeFilter:['hidden'],subtree:true,childList:true});
+  observer.observe($('#walk'),{attributes:true,attributeFilter:['hidden']});
+  layout();
+  return layout;
+}
+
 const $=s=>document.querySelector(s);
 function readSnapshot(){
   const raw=JSON.parse($('#data').textContent);
@@ -3501,7 +3655,7 @@ function scale(value){
 }
 function fit(){
   scale(1);
-  if((explorer.active()||view===1&&navigation.page(selected))&&window.innerWidth<=560){viewport.scrollTo(0,0);return}
+  if(window.innerWidth<=560){viewport.scrollTo(0,0);return}
   scale(Math.min(1,Math.max(.58,Math.min(viewport.clientWidth/tree.scrollWidth,viewport.clientHeight/tree.scrollHeight))));
   viewport.scrollTo(0,Math.max(0,(viewport.scrollHeight-viewport.clientHeight)/2));
 }
@@ -3686,6 +3840,7 @@ if(typeof history!=='undefined' && history.state){
   input.value=saved.query||'';
 }
 refresh();
+if(typeof ResizeObserver!=='undefined')mapToolbar();
 if(typeof location!=='undefined'&&location.hash==='#journey'&&!$('#valuesButton').hidden)$('#valuesButton').click();
 
 // Loaded only by --demo. Each stop focuses an existing map, never a simulated graph.

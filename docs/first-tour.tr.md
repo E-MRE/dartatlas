@@ -8,7 +8,8 @@ Bu turda dört sekmeyi ve sekmelerden açılan Veri yolculuğu aracını kullana
 
 ## Başla
 
-- **Tarayıcıda denemek için** [Kitapçı dosyasını indir](https://github.com/E-MRE/dartatlas/raw/refs/heads/main/docs/bookshop.html). GitHub kodu gösterirse [dosya sayfasındaki](bookshop.html) **Download raw file** düğmesini kullan. İndirdiğin dosyayı tarayıcıda aç. Üstte **TR** düğmesine bas ve **İlk tur**’u seç.
+- [Kitapçı’yı tarayıcıda aç](https://dartatlas.web.app/#tr) ve **İlk tur**’u seç.
+- **Çevrimdışı denemek için** [Kitapçı dosyasını indir](https://github.com/E-MRE/dartatlas/raw/refs/heads/main/docs/bookshop.html). GitHub kodu gösterirse [dosya sayfasındaki](bookshop.html) **Download raw file** düğmesini kullan. İndirdiğin dosyayı tarayıcıda aç. Üstte **TR** düğmesine bas ve **İlk tur**’u seç.
 - **DartAtlas kuruluysa** terminalde `dartatlas --demo` çalıştır ve **İlk tur**’u seç.
 - **Sadece okumak için** aşağıdaki görseller yeterli. Turdaki soruları yanıtlamayı dene, sonra yanıtları aç.
 

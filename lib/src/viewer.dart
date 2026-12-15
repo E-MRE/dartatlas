@@ -86,6 +86,7 @@ Future<String> renderMap(
       'player',
       'explore',
       'values',
+      'toolbar',
       'app',
       if (demo) 'bookshop',
     ])

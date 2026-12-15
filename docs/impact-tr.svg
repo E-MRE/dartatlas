@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="365" viewBox="0 0 880 365" role="img">
+ <rect width="880" height="365" rx="16" fill="#102b34"/>
+ <g font-family="system-ui,sans-serif">
+ <text x="34" y="45" font-size="16" font-weight="650" fill="#8bdfc0">DartAtlas    /    Etki analizi</text>
+ <text x="34" y="94" fill="#fff" font-size="30" font-weight="700">Bir metot değişiyor. Hangi ekranları test edersin?</text>
+ <path d="M242 166H268V216H312M242 266H268V216M524 216H608" stroke="#77dabb" stroke-width="3" fill="none"/>
+ <path d="M301 209L312 216L301 223M597 209L608 216L597 223" stroke="#77dabb" stroke-width="3" fill="none"/>
+ <rect x="34" y="127" width="208" height="78" rx="10" fill="#20434d" stroke="#446670"/><text x="52" y="159" font-size="21" font-weight="650" fill="white">BookPage</text><text x="52" y="185" font-size="17" fill="#c7dfe0">load üzerinden</text><rect x="34" y="227" width="208" height="78" rx="10" fill="#20434d" stroke="#446670"/><text x="52" y="259" font-size="21" font-weight="650" fill="white">LibraryPage</text><text x="52" y="285" font-size="17" fill="#c7dfe0">doğrudan</text><rect x="318" y="177" width="206" height="78" rx="10" fill="#20434d" stroke="#446670"/><text x="336" y="209" font-size="21" font-weight="650" fill="white">BookCubit</text><text x="336" y="235" font-size="17" fill="#c7dfe0">remember()</text><rect x="615" y="177" width="230" height="78" rx="10" fill="#a0f3d2" stroke="#a0f3d2"/><text x="633" y="209" font-size="21" font-weight="650" fill="#073634">ReadingList</text><text x="633" y="235" font-size="17" fill="#143f39">save()</text><text x="34" y="340" font-size="16" fill="#bcdae0">Kitapçı örneği   ·   Basitleştirilmiş çağrı yolları</text></g></svg>

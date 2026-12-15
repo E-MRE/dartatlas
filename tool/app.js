@@ -307,7 +307,7 @@ function scale(value){
 }
 function fit(){
   scale(1);
-  if((explorer.active()||view===1&&navigation.page(selected))&&window.innerWidth<=560){viewport.scrollTo(0,0);return}
+  if(window.innerWidth<=560){viewport.scrollTo(0,0);return}
   scale(Math.min(1,Math.max(.58,Math.min(viewport.clientWidth/tree.scrollWidth,viewport.clientHeight/tree.scrollHeight))));
   viewport.scrollTo(0,Math.max(0,(viewport.scrollHeight-viewport.clientHeight)/2));
 }
@@ -492,4 +492,5 @@ if(typeof history!=='undefined' && history.state){
   input.value=saved.query||'';
 }
 refresh();
+if(typeof ResizeObserver!=='undefined')mapToolbar();
 if(typeof location!=='undefined'&&location.hash==='#journey'&&!$('#valuesButton').hidden)$('#valuesButton').click();

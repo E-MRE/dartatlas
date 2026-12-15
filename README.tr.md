@@ -1,4 +1,61 @@
-# DartAtlas kullanımı
+# DartAtlas
+
+[**Kitapçı’yı tarayıcıda dene**](https://dartatlas.web.app/#tr) · [Resimli tur](docs/first-tour.tr.md) · [Kurulum](#bir-kez-kur) · [English](README.md)
+
+Bir Dart veya Flutter projesinde bir düğmenin neyi çağırdığını, bir değerin nereye gittiğini ve bir değişiklikten hangi ekranların etkilenebileceğini tek bir çevrimdışı haritada gör.
+
+![BookPage ve LibraryPage, BookCubit.remember üzerinden ReadingList.save metoduna ulaşıyor.](docs/impact-tr.svg)
+
+Kitap ekranından ilerlersen kaydetme işlemini bulursun. Kaydetme işleminden geriye baktığında kütüphanenin de aynı metodu kullandığını görürsün. Test listene ikinci bir ekran eklendi.
+
+## Hangi soruyla geldin?
+
+<details>
+<summary>Bu ekran hangi dosyada?</summary>
+
+Mimari · BookPage sınıfını seçince lib/shop.dart dosyasını ve içindeki alanları görürsün.
+
+![Mimari · BookPage sınıfını seçince lib/shop.dart dosyasını ve içindeki alanları görürsün.](docs/map1-tr.png)
+
+</details>
+
+<details>
+<summary>Bu ekrana nereden geçilebilir?</summary>
+
+Ekranlar · LibraryPage içinden BookPage oluşturuluyor. Kesikli çizgi olası geçişi gösterir.
+
+![Ekranlar · LibraryPage içinden BookPage oluşturuluyor. Kesikli çizgi olası geçişi gösterir.](docs/map2-tr.png)
+
+</details>
+
+<details>
+<summary>Kitap yüklenince başka ne oluyor?</summary>
+
+Akışlar · BookCubit.load iki dala ayrılır. Biri kataloğu sorgular, diğeri kitabı listeye ekler.
+
+![Akışlar · BookCubit.load iki dala ayrılır. Biri kataloğu sorgular, diğeri kitabı listeye ekler.](docs/map3-tr.png)
+
+</details>
+
+<details>
+<summary>Kitap numarasındaki boşluklar nerede siliniyor?</summary>
+
+Veri yolculuğu · rawIsbn, trim işleminden geçerek istek adresindeki isbn değerine ulaşır.
+
+![Veri yolculuğu · rawIsbn, trim işleminden geçerek istek adresindeki isbn değerine ulaşır.](docs/map4-tr.png)
+
+</details>
+
+<details>
+<summary>Bu metodu değiştirince nereleri test etmeliyim?</summary>
+
+Etki analizi · ReadingList.save için doğrudan çağrıyı ve ona ulaşan diğer metotları görürsün.
+
+![Etki analizi · ReadingList.save için doğrudan çağrıyı ve ona ulaşan diğer metotları görürsün.](docs/map5-tr.png)
+
+</details>
+
+DartAtlas kodu çalıştırmadan olası yolları çıkarır. Dinamik bağlantılar eksik kalabilir. Harita dosya yolları ve servis adresleri içerebilir.
 
 > Bugün anlamak için saatlerini harcadığın bir kod akışını, altı ay sonra birkaç saniyede hatırlayabilmek.
 
@@ -12,7 +69,7 @@ DartAtlas, Dart ve Flutter projelerini tek bir çevrimdışı HTML haritasına d
 
 İndirdiğin HTML dosyasını tarayıcıda aç. **TR** düğmesine basıp **İlk tur**’u seç. DartAtlas kuruluysa `dartatlas --demo` komutuyla da aynı turu açabilirsin.
 
-[![Üçüncü durakta kitap yükleme işleminin fetch ve remember dalları görünüyor.](docs/step3-tr.png)](docs/first-tour.tr.md)
+Yer imi simgesi **Kayıtlı yollar** listesini açar. Bir simgenin adını görmek için imleci üzerinde beklet veya Tab tuşuyla simgeye gel.
 
 ## Bir kez kur
 
