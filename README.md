@@ -135,3 +135,5 @@ In the demo, open **Screens → LibraryPage → Start route**. Select the BookPa
 Repeated screens are allowed. Choose a handler when several transitions share a destination. Constructing a destination is static evidence only. Branch conditions may be incompatible. Screen contents group related widgets, state, members, services and tests. Search by symbol or file. A shared component may appear under multiple screens.
 
 Graph filters initially hide tests. They affect displayed branches, while search, evidence and saved-path verification use the entire snapshot. Generated code is recognized by filename suffix. Git filtering requires a map built with `--git`.
+
+Playback starts in **Map** mode. The highlighted pair and moving dot indicate the direction of the current static link. Drag the canvas, zoom with + and − or click the percentage to fit. Switch to **Step by step** or **Full path** without changing steps. Reduced motion disables the pulse and camera animation.

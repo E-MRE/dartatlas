@@ -81,6 +81,7 @@ Future<String> renderMap(
       'paths',
       'screens',
       'bookmarks',
+      'flowmap',
       'player',
       'explore',
       'app',

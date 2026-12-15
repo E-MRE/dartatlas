@@ -102,9 +102,9 @@ test('switching tabs retains search and exact identity even on empty results',()
       if(!elements.has(key))elements.set(key,element());
       return elements.get(key);
     }};
-  const context=vm.createContext({document,window:{scrollTo(){}}});
+  const context=vm.createContext({document,window:{scrollTo(){},matchMedia:()=>({matches:false})}});
   const run=code=>vm.runInContext(code,context);
-  run(['language','model','paths', 'screens','bookmarks','player','explore','app'].map(n=>source(n+'.js')).join('\n'));
+  run(['language','model','paths', 'screens','bookmarks','flowmap','player','explore','app'].map(n=>source(n+'.js')).join('\n'));
   for(const [query,id,counts] of [['Other.save',4,[1,0,1,0]],['Store',1,[1,1,0,1]],['/items',3,[0,1,0,1]]]){
     run("input.value="+JSON.stringify(query)+";suggestions();results.children[0].click()");
     counts.forEach((count,i)=>{
@@ -168,7 +168,7 @@ test('playback pauses on manual navigation, respects reduced motion and restores
   side.append(original);
   let reduced=false;
   const tour={origins:[{caller:2,line:24}],steps:[{owner:1,id:1,role:'API hedefi',line:32}],api:'POST /store'};
-  const context=vm.createContext({editor(){},changes(){},relatedTests(){},$,el,side,viewport,selected:3,nodes:data.nodes,flows:[{tour,entry:3}],view:2,
+  const context=vm.createContext({flowMap:()=>({active:()=>false,toggle(){},mark(){}}),editor(){},changes(){},relatedTests(){},$,el,side,viewport,selected:3,nodes:data.nodes,flows:[{tour,entry:3}],view:2,
     name:String,loc:String,input:el(),expanded:new Set(),fit(){},select(){},
     window:{matchMedia:()=>({matches:reduced})},document:{addEventListener:(k,v)=>events.set(k,v)},
     setTimeout:fn=>{pending.add(fn);return fn},clearTimeout:fn=>pending.delete(fn),
@@ -284,4 +284,31 @@ test('screen contents follow components, stop at another page and scope service 
   assert.deepEqual([...groups.methods],[3,4]);
   assert.equal(nav.tours(1).length,1);
   assert.equal(nav.tours(1)[0].o.caller,3);
+});
+
+const flowGeometry=vm.runInNewContext(source('flowmap.js')+';flowGeometry');
+test('flow map links successive visits across row turns without overlapping cards',()=>{
+  const heights=[90,145,90,100,130,90,90];
+  for(const cols of [1,2,3,4,7]){
+    const {positions,links}=flowGeometry(heights,215,cols);
+    assert.equal(positions.length,heights.length);
+    assert.equal(links.length,heights.length-1);
+    for(const [i,path] of links.entries()){
+      assert.doesNotMatch(path,/NaN|undefined/);
+      const a=positions[i],b=positions[i+1];
+      if((i+1)%cols===0){
+        assert.equal(a.x,b.x);
+        assert.ok(a.y+a.h<b.y);
+        assert.match(path,/ V/);
+      }else{
+        assert.ok(Math.abs(a.x-b.x)>a.w);
+        assert.match(path,/ Q/);
+      }
+    }
+  }
+});
+test('map preserves single-step routes without a fabricated link',()=>{
+  const geo=flowGeometry([112],240,1);
+  assert.equal(geo.links.length,0);
+  assert.equal(geo.positions[0].h,112);
 });

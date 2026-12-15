@@ -358,6 +358,68 @@ aside .inlinePlay{display:inline-block;width:auto;padding:5px 11px;font-size:13p
 .routeSummary span{grid-row:span 2;border:1px solid #b3dfd0;background:var(--mint);border-radius:50%;text-align:center;line-height:30px;color:var(--accent);position:relative}
 .routeSummary button:not(:last-child) span:after{position:absolute;content:'';top:100%;left:50%;height:24px;border-left:2px dotted #6dada0}
 .routeSummary small,.routeSummary p{color:var(--dim)}
+#flowWorld,#flowFrame{display:contents}
+#flowPair,#flowProgress,#flowZoom,#flowLinks{display:none}
+#flowModes{display:flex;padding:3px;gap:2px;background:#e5ecec;border:1px solid #d3dfdf;border-radius:11px}
+#flowModes button{border:0;font-weight:600;color:#485b64;white-space:nowrap;background:none;font-size:13px;padding:7px 11px}
+#flowModes button[aria-pressed=true]{color:#06594e;background:white;box-shadow:0 1px 4px #102f3121}
+#flowModes button:hover{color:#06594e}
+#playhead{gap:10px;padding:12px 18px}
+#origin{min-width:0;flex:1;max-width:430px}
+#player.onMap{justify-content:flex-start}
+.onMap #playhead{order:-3}
+.onMap #deck{order:-2;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:14px;width:min(840px,95%);margin:3px auto 0;padding:15px 18px;box-shadow:0 6px 24px #1c394513;border-radius:17px;background:#fffffff5;z-index:1}
+.onMap #flowPair{display:block;font-size:15px;font-weight:690;overflow-wrap:anywhere;letter-spacing:-.2px;grid-column:1}
+.onMap #flowProgress{display:flex;gap:4px;margin-top:9px;grid-area:3 / 1 / 4 / 3}
+#flowProgress i{flex:1;max-width:34px;height:4px;border-radius:3px;background:#dce6e5}
+#flowProgress i.done{background:#0b866e}
+.onMap #explanation{grid-area:2 / 1 / 3 / 2;min-width:0}
+.onMap #explanation .tag{display:inline-block;font-size:11px;margin:5px 5px 0 0}
+.onMap #explanation h2{display:inline;font-size:13px;font-weight:600;color:#455a65}
+.onMap #explanation p{font-size:13px;margin:5px 0 0;overflow-wrap:anywhere}
+.onMap #explanation .source{font-size:11px}
+.onMap #transport{grid-area:1 / 2 / 3 / 3;padding:0;border:0;margin:0;display:grid;grid-template-columns:auto auto auto;gap:5px}
+.onMap #count{grid-column:1/-1;grid-row:1;text-align:center;margin:0;font-size:12px}
+.onMap #play{min-width:94px!important;font-size:13px}
+.onMap #flowFrame{display:block;position:relative;overflow:hidden;min-height:285px;flex:1;touch-action:none;cursor:grab;isolation:isolate}
+.onMap #flowFrame:active{cursor:grabbing}
+.onMap #flowWorld{display:block;position:absolute;inset:0;transform-origin:0 0;pointer-events:none}
+.onMap #flowLinks{display:block;overflow:visible;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.onMap #track{position:absolute;inset:0;display:block;overflow:visible;padding:0;min-height:0}
+.onMap #track:after,.onMap #track .station:after,.onMap #track .station:before{display:none}
+.onMap #track .station{position:absolute;pointer-events:auto;width:var(--nodeWidth);min-height:92px;padding:15px 16px;background:white;color:var(--ink);border:1.5px solid #9cb0ba;border-radius:14px;transform:none;box-shadow:0 3px 10px #1c39450a;transition:opacity .35s,box-shadow .35s,border-color .35s}
+.onMap #track .station b{font-size:15px;letter-spacing:-.25px}
+.onMap #track .station span:first-child{color:var(--tone);font-size:12px}
+.onMap #track .station.muted{opacity:.42}
+.onMap #track .station:is(:hover,:focus-visible){opacity:1;border-color:var(--tone)}
+.onMap #track .station.destination{border-color:var(--tone);box-shadow:0 4px 16px #19344410}
+.onMap #track .station[aria-current=step]{border-color:var(--tone);box-shadow:0 0 0 4px color-mix(in srgb,var(--tone) 14%,transparent),0 6px 21px #1b544817}
+.onMap #track .station[aria-current=step] b{color:var(--tone)}
+#flowLinks g{color:#93a7b0;opacity:.44;transition:opacity .35s}
+#flowLinks .wire{stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+#flowLinks .tip{fill:currentColor}
+#flowLinks .assumed .wire{stroke-dasharray:5 6}
+#flowLinks .traced{color:#379582;opacity:.65}
+#flowLinks .live{color:#008674;opacity:1}
+#flowLinks .live .wire{stroke-width:2.8}
+#flowLinks .spark{fill:#00a98c;stroke:white;stroke-width:1.5;filter:drop-shadow(0 0 4px #009d7aaa)}
+.onMap #flowZoom{display:flex;align-items:center;gap:2px;align-self:center;margin:0 0 12px;background:white;border:1px solid var(--line);border-radius:12px;padding:3px;box-shadow:0 3px 12px #2444510c}
+#flowZoom button{font-weight:600;text-align:center;color:#426070;min-width:35px}
+#flowFit{font-size:12px;font-variant-numeric:tabular-nums}
+@media(max-width:760px){
+ #origin{flex-basis:100%;max-width:100%}
+ #playhead{padding:7px 10px}
+ #flowModes button,#exit{font-size:12px;padding:7px}
+ .onMap #deck{display:flex;flex-direction:column;align-items:stretch;margin-top:1px;padding:10px 12px}
+ .onMap #flowPair{font-size:13px}
+ .onMap #transport{display:flex;align-items:center;margin-top:6px}
+ .onMap #count{margin-left:auto}
+ .onMap #flowProgress{order:4}
+ .onMap #explanation p,.onMap #explanation h2{font-size:12px}
+ .onMap #flowFrame{min-height:265px}
+ .onMap #flowZoom{margin-bottom:5px}
+}
+@media(prefers-reduced-motion:reduce){#flowLinks g,.onMap #flowWorld{transition:none!important}}
 </style>
 <header>
 <svg viewBox="0 0 32 32" fill="none" stroke="#76e2c4" stroke-width="2.3"><path d="M4 6l8-3 8 4 8-3v22l-8 3-8-4-8 3zM12 3v22M20 7v22"/></svg>
@@ -403,9 +465,10 @@ aside .inlinePlay{display:inline-block;width:auto;padding:5px 11px;font-size:13p
 <div id="viewport" tabindex="0" aria-label="İlişki haritası"><div id="tree"></div></div>
 <footer><span id="legend"></span><div class="controls"><button id="minus" aria-label="Uzaklaştır">−</button><button id="fit">Sığdır</button><button id="plus" aria-label="Yakınlaştır">+</button></div></footer>
 <section id="player" hidden aria-label="Akış oynatıcı">
-<div id="playhead"><button id="exit">← Haritaya dön</button><button id="overview" aria-pressed="false"></button><select id="origin" aria-label="Başlangıç noktası"></select></div>
-<div id="track" aria-label="Akış adımları"></div>
-<div id="deck">
+<div id="playhead"><button id="exit">← Haritaya dön</button><div id="flowModes"><button id="mapMode"></button><button id="stepMode"></button><button id="overview" aria-pressed="false"></button></div><select id="origin" aria-label="Başlangıç noktası"></select></div>
+<div id="flowFrame"><div id="flowWorld"><svg id="flowLinks" aria-hidden="true"></svg><div id="track" aria-label="Akış adımları"></div></div></div>
+<div id="flowZoom"><button id="flowMinus">−</button><button id="flowFit"></button><button id="flowPlus">+</button></div>
+<div id="deck"><div id="flowPair"></div><div id="flowProgress" aria-hidden="true"></div>
 <div id="explanation" aria-live="polite"></div>
 <div id="transport"><button id="prev" aria-label="Önceki adım" title="Önceki adım (←)">←</button><button id="play"></button><button id="next" aria-label="Sonraki adım" title="Sonraki adım (→)">→</button><span id="count"></span></div>
 </div>

@@ -108,7 +108,7 @@ function graphFilters(){
     }
     panel.append(checks);
     const entries=[
-      [['file',kinds.file],['class',kinds.class],['method',kinds.method],['field',ui('Değişken','Variable')],['private',ui('Özel','Private')],['public',ui('Açık','Public')]],
+      [['file',kinds.file],['class',kinds.class],['method',kinds.method],['field',ui('Değişken','Variable')],['private','Private'],['public','Public']],
       [['exit',ui('Geçişi olan','Outgoing')],['incoming',ui('Gelen geçiş','Incoming')],['api',ui('API bağlantılı','With API')]],
       selected==null?[['api','API'],['method',kinds.method]]:[['calls',verbs.calls],['creates',verbs.creates],['references',verbs.references],['api','API']],
       selected==null?[['method',kinds.method],['class',kinds.class]]:[['direct',ui('Doğrudan','Direct')],['indirect',ui('Dolaylı','Indirect')],['reads',verbs.reads],['writes',verbs.writes],['calls',verbs.calls]]

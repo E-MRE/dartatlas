@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Play paths on a pan-and-zoom map with animated links and reduced motion support. Keep Private and Public filter names in both languages.
+
 - Record screen transitions, replay them and drill into service paths without losing the current step.
 - Search related screen components and filter the four graph views.
 

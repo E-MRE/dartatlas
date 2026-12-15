@@ -16,9 +16,26 @@ function createPlayer(){
     text.split(/(?<=\.)/).forEach((piece,i)=>{if(i)b.append(el('wbr'));b.append(piece)});
     return b;
   }
-  const overview=$('#overview');
+  const overview=$('#overview'),mapButton=$('#mapMode');
+  const map=flowMap(track,reduced);
+  mapButton.textContent=ui('Harita','Map');
+  const stepButton=$('#stepMode');
+  stepButton.textContent=ui('Adım adım','Step by step');
+  stepButton.onclick=()=>{useMap(false);toggleOverview(false)};
+  function useMap(on){
+    mapButton.setAttribute('aria-pressed',on);
+    map.toggle(on);
+    stepButton.setAttribute('aria-pressed',!on&&!track.classList.contains('overview'));
+    if(on)map.mark(index,false);
+    else if(active){layoutPath();focusStep(false)}
+  }
+  mapButton.onclick=()=>{
+    toggleOverview(false);
+    useMap(true);
+  };
   // Fold the path back across the next row, keeping consecutive steps adjacent.
   function layoutPath(){
+    if(map.active())return map.layout();
     const cards=[...track.children];
     const overview=track.classList.contains('overview');
     if(!overview){
@@ -37,11 +54,16 @@ function createPlayer(){
   function toggleOverview(on){
     track.classList.toggle('overview',on);
     overview.setAttribute('aria-pressed',on);
-    overview.textContent=on?ui('Adım adım','Step by step'):ui('Tüm yol','Full path');
+    overview.textContent=ui('Tüm yol','Full path');
+    stepButton.setAttribute('aria-pressed',!on&&!map.active());
     if(active){layoutPath();focusStep(false)}
   }
-  overview.onclick=()=>toggleOverview(!track.classList.contains('overview'));
+  overview.onclick=()=>{
+    if(map.active())useMap(false);
+    toggleOverview(true);
+  };
   function focusStep(animate){
+    if(map.active())return map.mark(index,animate);
     const card=track.children[index];
     if(!card)return;
     if(track.classList.contains('overview')){
@@ -66,18 +88,18 @@ function createPlayer(){
   }
   let parentRoute=null;
   function drill(choices){
-    const sequence=steps,at=index,wide=track.classList.contains('overview');
+    const sequence=steps,at=index,mapped=map.active(),wide=track.classList.contains('overview');
     stop();
     close();
     open(choices);
-    parentRoute={sequence,at,wide};
+    parentRoute={sequence,at,wide,mapped};
     $('#exit').textContent=ui('← Rotaya dön','← Back to route');
   }
   function close(restore=true){
     if(!active)return;
     const back=parentRoute;
     parentRoute=null;
-    active=false;stop();
+    active=false;stop();useMap(false);
     $('#exit').textContent=ui('← Haritaya dön','← Back to map');
     overlay.hidden=true;
     $('#mode').hidden=viewport.hidden=$('footer').hidden=false;
@@ -90,7 +112,7 @@ function createPlayer(){
     previous=null;
     if(back&&restore){
       open([{sequence:back.sequence}]);
-      toggleOverview(back.wide);
+      useMap(back.mapped);toggleOverview(back.wide);
       move(back.at);
     }
   }
@@ -191,6 +213,7 @@ function createPlayer(){
     origin.value='0';
     $('#mode').hidden=viewport.hidden=$('footer').hidden=true;
     overlay.hidden=false;
+    index=0;track.replaceChildren();useMap(true);
     // A list covering several entries is a chooser, not an implicit choice of operation.
     choose(!reduced()&&(origin.hidden||new Set(choices.map(x=>x.f.entry)).size===1));
     play.focus({preventScroll:true});
