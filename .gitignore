@@ -6,3 +6,5 @@ coverage/
 
 graph.json
 scan.json
+build/
+.pub/

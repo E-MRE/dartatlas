@@ -1,0 +1,17 @@
+# Critical governance, security, dependency, and release surfaces.
+# Ownership requests review; ruleset enforcement is configured separately.
+
+.github/CODEOWNERS @E-MRE
+.github/ISSUE_TEMPLATE/ @E-MRE
+.github/pull_request_template.md @E-MRE
+.github/workflows/ @E-MRE
+.github/CONTRIBUTING.md @E-MRE
+.github/SECURITY.md @E-MRE
+
+AGENTS.md @E-MRE
+release-please-config.json @E-MRE
+.release-please-manifest.json @E-MRE
+
+pubspec.yaml @E-MRE
+pubspec.lock @E-MRE
+scripts/merge-pr.mjs @E-MRE

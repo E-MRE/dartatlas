@@ -1,10 +1,12 @@
-## Unreleased
+## 0.1.0-rc.1
 
+- Trace values in either direction through assignments, calls, JSON keys, state and request bodies. Start with the guide or inspect individual code steps.
+- Pin start and end points, preserve intermediate choices and explore Flutter interactions and lifecycle callbacks.
+- Include resolved generic type arguments in class impact results, including provider lookups and builders.
+- Try the five-stop Bookshop tour online or offline. Use the compact toolbar and illustrated English and Turkish guides.
 - Play paths on a pan-and-zoom map with animated links and reduced motion support. Keep Private and Public filter names in both languages.
-
 - Record screen transitions, replay them and drill into service paths without losing the current step.
 - Search related screen components and filter the four graph views.
-
 - Save and compare explored paths in the browser and recheck links against a fresh map.
 - Filter targets, group API origins and switch between playback and a full path overview.
 - Inspect direct test references and opt into Git file markers and VS Code links.
