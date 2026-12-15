@@ -51,3 +51,16 @@ Haritayı aynı konumda yeniden üretip sayfayı yenilediğinde her kayıt günc
 
 - `dartatlas --git` tarama anında Git'te değişmiş, yeni veya hazırlık alanındaki dosyaları işaretler. İşaret dosya düzeyindedir.
 - `dartatlas --vscode` kaynak satırlarını VS Code ile açar. Yerel projenin tam yolu HTML içine yazılır. Bu dosyayı özel tut.
+
+## Ekran rotası oluşturmak
+
+1. Kitapçı demosunda **Ekranlar** sekmesini aç ve `LibraryPage` seç.
+2. **Rota oluştur** ile başlayıp `BookPage` kartına tıkla. Aynı hedefe birden fazla geçiş varsa kaynak metodu seç. **Geri al** son geçişi kaldırır. Önceki bir ekrana tekrar uğrayabilirsin.
+3. **Burada bitir** ile sırayı gözden geçir. **Oynat** ile ilerle. İlgili adımlarda **Servis yolları** ile kodu inceleyip **Rotaya dön** ile aynı adıma dön.
+4. **Kaydet** ile ad ve not ekle. Ekranlar veya Akışlar içindeki **Kayıtlı yollar** listesinden tekrar aç. Kaydedilmemiş rotalar sayfa yenilendiğinde ve dil değişiminde kapanır.
+
+Bir hedefin kodda oluşturulması geçişin gerçekleştiğini kanıtlamaz. Farklı koşullardaki adımları tek rotaya eklemek mümkün. Kayıt açılırken ekranlar ve geçişlere dayanak olan kaynak tanımları yeniden eşleştirilir. Bir bağlantı eksik veya belirsizse tam oynatma engellenir.
+
+**Ekran içeriği** seçilen sayfanın ve ilişkilendirilen bileşenlerin üyelerini sınıfa göre gruplar. Ad veya dosya ile ara. Bir üyeye tıklarsan Mimari açılır. Ekranlar’a dönüp **Son adıma dön** ile rotayı sürdürebilirsin. Ortak bileşenlerdeki üyeler ve testler başka ekranlarla da ilişkili olabilir. Statik tarama koşullu veya dinamik widget ağacının görünürlüğünü belirlemez.
+
+**Filtreler** haritanın gösterdiği dalları değiştirir. Testler başlangıçta gizlidir. Test sayıları, arama, kanıtlar ve kayıt doğrulaması tüm taramayı kullanır. Üretilmiş dosyalar ad son eklerinden anlaşılır. Git seçeneği için haritayı `--git` ile oluştur. Her sekmenin kendi filtreleri vardır.

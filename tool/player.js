@@ -64,9 +64,21 @@ function createPlayer(){
     clearTimeout(timer);timer=null;
     play.textContent=index===steps.length-1?ui('↻ Tekrar oynat','↻ Replay'):ui('▶ Oynat','▶ Play');
   }
+  let parentRoute=null;
+  function drill(choices){
+    const sequence=steps,at=index,wide=track.classList.contains('overview');
+    stop();
+    close();
+    open(choices);
+    parentRoute={sequence,at,wide};
+    $('#exit').textContent=ui('← Rotaya dön','← Back to route');
+  }
   function close(restore=true){
     if(!active)return;
+    const back=parentRoute;
+    parentRoute=null;
     active=false;stop();
+    $('#exit').textContent=ui('← Haritaya dön','← Back to map');
     overlay.hidden=true;
     $('#mode').hidden=viewport.hidden=$('footer').hidden=false;
     if(restore){
@@ -76,6 +88,11 @@ function createPlayer(){
       returnFocus?.focus({preventScroll:true});
     }
     previous=null;
+    if(back&&restore){
+      open([{sequence:back.sequence}]);
+      toggleOverview(back.wide);
+      move(back.at);
+    }
   }
   function move(to,auto=false){
     index=Math.max(0,Math.min(steps.length-1,to));
@@ -93,6 +110,9 @@ function createPlayer(){
     source.title=ui('Kaynak tanımını haritada aç','Show source declaration on map');
     info.replaceChildren(el('span',current.inferred?ui('Olası bağlantı','Inferred link'):ui('Kaynakta görüldü','Found in source'),'tag'),
       el('h2',current.heading||questions[current.role]),el('p',current.reason),source);
+    if(current.tours?.length){
+      info.append(btn(ui('▶ Servis yolları','▶ Service paths')+' · '+current.tours.length,()=>drill(current.tours),'serviceButton'));
+    }
     editor(info,current.owner,current.line);
     changes(info,current.owner);
     for(const [i,b] of [...$('#playlist').children].entries()){
@@ -207,5 +227,5 @@ function createPlayer(){
     if(Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key].click()}
   });
   window.addEventListener?.('resize',()=>{if(active){layoutPath();focusStep(false)}});
-  return {update,link,replay:sequence=>open([{sequence}])};
+  return {open,update,link,replay:sequence=>open([{sequence}])};
 }

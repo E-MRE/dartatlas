@@ -79,6 +79,7 @@ Future<String> renderMap(
       'language',
       'model',
       'paths',
+      'screens',
       'bookmarks',
       'player',
       'explore',
@@ -134,6 +135,10 @@ Future<String> renderMap(
             if (n['kind'] == 'file') ...[
               n['file'],
               n['errors'],
+            ] else if (n['uiKind'] != null) ...[
+              null,
+              null,
+              n['uiKind'],
             ] else if (n['parameters'] != null)
               [
                 n['returns'],

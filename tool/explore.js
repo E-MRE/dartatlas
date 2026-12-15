@@ -31,7 +31,7 @@ function createExplorer(player){
     cancel();
     remember();
     if(trail[0]?.id!==selected){walking=false;trail=[]}
-    $('#saved').hidden=view!==2;
+    $('#saved').hidden=view!==2&&view!==1;
     const canStart=view===2&&selected!==null;
     start.hidden=target.hidden=!canStart;
     bar.hidden=true;
@@ -297,5 +297,5 @@ function createExplorer(player){
     const actions={ArrowLeft:undo,ArrowRight:forward,Escape:$('#leave')};
     if(Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key].click()}
   });
-  return {update,advance,draw,active};
+  return {update,advance,draw,active,saveRoute:path=>library.save(path,true)};
 }

@@ -1,10 +1,10 @@
 // Numeric references preserve declaration identity within a single snapshot.
 export function dashboard(graph, traces, cards, ui = tr => tr) {
   const ids = new Map(graph.nodes.map((n,i) => [graph.indexed?i:n.id,i]));
-  const nodes = graph.indexed ? graph.nodes.map(([name,kind,line,parent,file,path,errors])=>({
-    name,kind,line,parent:parent??undefined,file,path:kind==='file'?path:undefined,...(kind!=='file'&&path?{signature:path}:{}),errors:errors||undefined
+  const nodes = graph.indexed ? graph.nodes.map(([name,kind,line,parent,file,path,errors,uiKind])=>({
+    name,kind,line,...(uiKind?{uiKind}:{}),parent:parent??undefined,file,path:kind==='file'?path:undefined,...(kind!=='file'&&path?{signature:path}:{}),errors:errors||undefined
   })) : graph.nodes.map(n => ({
-    name:n.name, kind:n.kind, errors:n.errors||undefined, line:n.line, parent:ids.get(n.parent),
+    name:n.name, kind:n.kind,...(n.uiKind?{uiKind:n.uiKind}:{}), errors:n.errors||undefined, line:n.line, parent:ids.get(n.parent),
     file:ids.get(n.file), path:n.kind==='file' ? n.file : undefined
   }));
   const edges = graph.indexed ? graph.edges : graph.edges.map(e => [ids.get(e.from),ids.get(e.to),e.kind,e.line]);

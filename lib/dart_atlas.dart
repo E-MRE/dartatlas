@@ -114,6 +114,20 @@ class _Visitor extends RecursiveAstVisitor<void> {
       'kind': kind,
       'name': e!.displayName,
       'parent': owner,
+      if (e is ClassElement &&
+          e.allSupertypes.any(
+            (t) =>
+                t.element.name == 'Widget' &&
+                t.element.library.uri.toString().startsWith('package:flutter/'),
+          ))
+        'uiKind': 'widget',
+      if (e is ClassElement &&
+          e.allSupertypes.any(
+            (t) =>
+                t.element.name == 'State' &&
+                t.element.library.uri.toString().startsWith('package:flutter/'),
+          ))
+        'uiKind': 'state',
       if (e is VariableElement) 'type': e.type.getDisplayString(),
       if (e is ExecutableElement) ...{
         'returns': e.returnType.getDisplayString(),

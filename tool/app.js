@@ -49,7 +49,7 @@ const historyStack=[];
 let selected=null,view=0,reverse,zoom=1,dependencies=false;
 const offsets=new Map(), expanded=new Set();
 const fileErrors=m.files.filter(i=>nodes[i].errors);
-const starts=[...nodes.keys()].filter(i=>['method','function'].includes(nodes[i].kind)&&!m.path(i).startsWith('test/'));
+const starts=[...nodes.keys()].filter(i=>['method','function'].includes(nodes[i].kind));
 const active=starts.filter(i=>m.outgoing.get(i)?.some(e=>['calls','creates','references'].includes(e[2])));
 const entries=active.filter(i=>nodes[i].name==='main'&&nodes[i].kind==='function');
 const frequent=starts.filter(i=>m.incoming.has(i)).sort((a,b)=>m.incoming.get(b).length-m.incoming.get(a).length);
@@ -71,13 +71,18 @@ function choice(id,description){
 }
 function select(id,record=true){
   if(record && id!==selected)historyStack.push(selected);
+  if((selected===null)!==(id===null))filters.resetContext();
   selected=id;results.replaceChildren();refresh();
 }
+const navigation=navigationModel(screens,nodes,m,flows);
+const filters=graphFilters();
+const journeys=screenWorkspace();
 const player=createPlayer();
 const explorer=createExplorer(player);
 function refresh(){
   player.update();
   explorer.update();
+  journeys.update();
   offsets.clear();expanded.clear();
   const toggle=$('#dependencies');
   toggle.hidden=view!==0||!(typeof selected==='string'||nodes[selected]?.kind==='file');
@@ -155,7 +160,7 @@ $('#finder').onkeydown=e=>{
 document.addEventListener('pointerdown',e=>{if(!$('#finder').contains(e.target))results.replaceChildren()});
 $('#finder').onfocusout=e=>{if(!$('#finder').contains(e.relatedTarget))results.replaceChildren()};
 tabs.forEach((t,i)=>t.onclick=()=>{view=i;refresh()});
-$('#dependencies').onclick=()=>{dependencies=!dependencies;refresh()};
+$('#dependencies').onclick=()=>{filters.reset();dependencies=!dependencies;refresh()};
 $('#back').onclick=()=>select(historyStack.pop(),false);
 $('#reset').onclick=()=>{historyStack.length=0;view=0;input.value='';select(null,false)};
 
@@ -184,6 +189,7 @@ function relations(id){
 function desc(item){
   const {id,evidence,route,start}=item;
   if(item.walk)return item.detail;
+  if(view===3&&filters.type()==='indirect'&&evidence?.length)return '→ '+name(evidence[0][1]);
   if(item.dependency)return quantity(evidence.length,'içe aktarma','imports');
   if(item.inferred)return ui('Kurucu · satır ','Constructor · line ')+evidence[0][3];
   if(route)return route===name(id)?ui('Sınıf adına göre','Based on class name'):route;
@@ -207,7 +213,7 @@ function branch(item,key,ancestors,children){
   const box=el('div',null,item.inferred?'branch inferred':'branch');
   const cls=typeof id==='number'?(m.path(id).startsWith('test/')?'test':nodes[id].kind):'folder';
   const card=el('div',null,'node '+(root?'root':cls));
-  const face=btn('',()=>root?fit():item.walk?explorer.advance(item):select(id));
+  const face=btn('',()=>root?fit():item.walk?explorer.advance(item):view===1&&key.split('-').length===2?journeys.follow(item):select(id));
   const caption=item.walk?item.caption:cls==='test'?'Test · '+kind(id):item.inferred?ui('Olası varsayılan','Possible default'):root?(id===null?ui('Proje','Project'):kind(id)):cycle?ui('Döngü','Cycle'):item.association?ui('İlgili ekran','Related screen'):item.link?ui('Olası hedef','Possible destination'):kind(id);
   const title=el('b');
   name(id).split(/(?<=\.)/).forEach((part,i)=>{if(i)title.append(el('wbr'));title.append(part)});
@@ -223,7 +229,7 @@ function branch(item,key,ancestors,children){
     const available=view===3?reverse?.get(id)?.length:view===0?(dependencies?m.dependencies(id).length:m.members(id).length):
       view===1?screens.find(s=>s.page===id)?.links.length:
       !implicit && (binding || m.neighbors(id).length);
-    if(available){
+    if(available&&!(view===3&&['direct','indirect'].includes(filters.type()))){
       const open=expanded.has(key);
       const toggle=btn(open?'−':'+',()=>{
         if(open)expanded.delete(key);else expanded.add(key);
@@ -233,7 +239,7 @@ function branch(item,key,ancestors,children){
       toggle.setAttribute('aria-expanded',open);
       card.append(toggle);
       if(open){
-        children=relations(id);
+        children=filters.filter(relations(id),false);
         if(binding)children.unshift({id:binding.target,inferred:true,
           evidence:[[binding.owner,binding.target,'default',binding.line]]});
       }
@@ -241,7 +247,10 @@ function branch(item,key,ancestors,children){
   }
   card.dataset.key=key;
   if(children){
-    if(!children.length){box.append(el('div',empty(),'empty'));return box}
+    if(!children.length){
+      const message=root&&$('#filterToggle').textContent.includes(' · ')?ui('Filtrelerle eşleşme yok. Filtreleri değiştir.','No matches. Adjust filters.'):empty();
+      box.append(el('div',message,'empty'));return box;
+    }
     const group=el('div',null,'children');
     const offset=offsets.get(key)||0, size=6;
     const next=new Set([...ancestors,id]);
@@ -264,18 +273,24 @@ function branch(item,key,ancestors,children){
   return box;
 }
 function render(reset,key){
-  const items=relations(selected);
+  const indirect=reverse&&filters.type()==='indirect';
+  const raw=indirect?[...reverse.values()].slice(1).flat():filters.candidates(relations(selected));
+  const items=filters.filter(raw);
+  filters.controls(raw.length-items.length);
   const home=selected===null;
   const captions=home?[ui('Proje yapısı','Project structure'),ui('Ekran dizini','Screen index'),ui('İşleme başlamak için bir metot seç','Select a method to start'),ui('Bir tanım seç · Gelen bağlantı sayısına göre','Choose a declaration · Sorted by incoming links')]:
     [ui('Alt tanımlar','Nested declarations'),ui('Ekran ilişkileri','Screen relationships'),ui('İleri yönde statik ilişkiler','Outgoing static links'),ui('Geriye doğru olası etkiler','Potential impact upstream')];
   if(dependencies)captions[0]=ui('Proje içi bağımlılıklar','Project dependencies');
   if(items[0]?.leaf)captions[0]=ui('Doğrudan kod bağlantıları','Direct code links');
-  const counts=reverse?items.length+ui(' doğrudan, ',' direct, ')+(reverse.size-1-items.length)+ui(' dolaylı',' indirect'):fmt(items.length)+' '+countLabel(items.length,(home?[ui('öğe','items'),ui('ekran','screens'),ui('başlangıç','entry points'),ui('tanım','declarations')][view]:[ui('öğe','items'),ui('ekran','screens'),ui('hedef','targets'),ui('tanım','declarations')][view]));
+  const counts=reverse?quantity(items.length,indirect?'dolaylı':'doğrudan',indirect?'indirect':'direct'):fmt(items.length)+' '+countLabel(items.length,(home?[ui('öğe','items'),ui('ekran','screens'),ui('başlangıç','entry points'),ui('tanım','declarations')][view]:[ui('öğe','items'),ui('ekran','screens'),ui('hedef','targets'),ui('tanım','declarations')][view]));
   $('#caption').textContent=captions[view]+' · '+counts;
   $('#legend').textContent=[ui('İçerir','Contains'),ui('Kesikli çizgi · Olası ilişki','Dashed line · Possible link'),ui('Çağrı, kurucu veya referans','Call, constructor or reference'),ui('Oklar bağımlılığı gösterir','Arrows point to dependencies')][view];
   if(dependencies||items[0]?.leaf)$('#legend').textContent=ui('Oklar kod bağımlılığını gösterir','Arrows point to code dependencies');
   tree.className=reverse?'reverse':view===1?'possible':'';
-  tree.replaceChildren(branch({id:selected},'r',new Set(),items));
+  const summary=journeys.summary();
+  $('#filterToggle').hidden=summary;
+  if(summary)$('#filterPanel').hidden=true;
+  else tree.replaceChildren(branch({id:selected},'r',new Set(),items));
   if(reset){
     inspect(items);
     fit();
@@ -291,7 +306,7 @@ function scale(value){
 }
 function fit(){
   scale(1);
-  if(explorer.active()&&window.innerWidth<=560){viewport.scrollTo(0,0);return}
+  if((explorer.active()||view===1&&navigation.page(selected))&&window.innerWidth<=560){viewport.scrollTo(0,0);return}
   scale(Math.min(1,Math.max(.58,Math.min(viewport.clientWidth/tree.scrollWidth,viewport.clientHeight/tree.scrollHeight))));
   viewport.scrollTo(0,Math.max(0,(viewport.scrollHeight-viewport.clientHeight)/2));
 }
@@ -389,16 +404,16 @@ function inspect(items){
       stats([[ui('rota kaydı','route records'),routeCount],[ui('ekran','screens'),screens.length],[ui('olası geçiş','possible transitions'),screens.reduce((n,s)=>n+s.links.length,0)]]);
       note(estimated?ui('Ekran adayları Page ve Screen son eklerine göre bulundu.','Screen candidates were identified by the Page and Screen suffixes.'):ui('Rotalar sınıfa göre gruplandı. Çözülemeyen sayfalarda rota tanımı gösterilir.','Routes are grouped by class. Unresolved pages show their route declaration.'));
       note(ui('Hedef oluşturulması gezinme kanıtı değildir. + ile olası hedefleri incele.','Creating a destination does not guarantee navigation. Use + to explore possible destinations.'));
-      list(screens,s=>side.append(choice(s.page,s.title+' · '+quantity(s.links.length,'olası hedef','possible destinations'))));
+      list(screens.filter(s=>items.some(x=>x.id===s.page)),s=>side.append(choice(s.page,s.title+' · '+quantity(s.links.length,'olası hedef','possible destinations'))));
     }else if(view===2){
       note(ui('Haritadan veya aramadan bir başlangıç seç. Keşfet ile dalları kendin izle ya da Hedef seç ile bir yol bul.','Pick a starting point on the map or in search. Explore branches or choose a target to find a path.'));
       section(ui('API adayları · ','API candidates · ')+flows.length);
       if(!flows.length)note(ui('Hazır API yolu bulunamadı. İzlediğin kod yolunu yine de oynatabilirsin.','No guided API paths found. You can still replay a path you explore.'));
-      list(flows,f=>{side.append(choice(f.entry,f.summary));player.link(f)});
+      list(flows.filter(f=>filters.allowed(f.entry)),f=>{side.append(choice(f.entry,f.summary));player.link(f)});
     }else{
       note(ui('Aramadan bir dosya, sınıf veya metot seç. Her tüketici en kısa yolda bir kez görünür. Bir bağlantı kodun bozulacağı anlamına gelmez.','Search for a file, class or method. Each consumer appears once on a shortest path. A link does not imply breakage.'));
       section(ui('Gelen bağlantısı olan tanımlar','Declarations with incoming links'));
-      list(frequent,i=>side.append(choice(i,loc(i))));
+      list(items.map(x=>x.id),i=>side.append(choice(i,loc(i))));
     }
     return;
   }
@@ -420,15 +435,16 @@ function inspect(items){
       const out=m.outgoing.get(id)||[];
       section(ui('Doğrudan kod bağlantıları · ','Direct code links · ')+out.length);
       if(!out.length)note(ui('Bu tanımda doğrudan bağlantı bulunamadı. Akışlar sekmesi üyeleri de kapsar.','No direct links here. Flows also includes members.'));
-      list(out,([,to,k,l])=>side.append(choice(to,verbs[k]+ui(' · satır ',' · line ')+l)));
+      list(out.filter(e=>filters.allowed(e[1])),([,to,k,l])=>side.append(choice(to,verbs[k]+ui(' · satır ',' · line ')+l)));
     }
     return;
   }
   if(view===1){
+    journeys.appendChoices();
     const origin=screens.find(s=>s.page===id||s.route===id);
     if(origin){
       section(ui('Gelen olası geçişler','Potential incoming transitions'));
-      const from=screens.filter(s=>s.links.includes(origin.page));
+      const from=screens.filter(s=>s.links.includes(origin.page)&&filters.allowed(s.page));
       if(!from.length)note(ui('Gelen geçiş saptanamadı.','No incoming transitions found.'));
       for(const s of from)side.append(choice(s.page,s.title));
     }
@@ -449,19 +465,21 @@ function inspect(items){
   }
   if(view===3){
     const all=[...reverse.keys()].slice(1);
-    stats([[ui('doğrudan','direct'),items.length],[ui('dolaylı','indirect'),all.length-items.length],[ui('test tanımı','test declarations'),all.filter(i=>m.path(i).startsWith('test/')).length]]);
+    const direct=reverse.get(selected).length;
+    stats([[ui('doğrudan','direct'),direct],[ui('dolaylı','indirect'),all.length-direct],[ui('test tanımı','test declarations'),all.filter(i=>m.path(i).startsWith('test/')).length]]);
     note((nodes[id]?.kind==='file'?ui('Dosyada içe aktarmalar izlenir. ','Files follow imports. '):'')+ui('Her tanım için en kısa yol gösterilir. Dinamik çağrılar eksik olabilir.','A shortest path is shown for each declaration. Dynamic calls may be missing.'));
   }
   section(ui('Bağlantı dayanakları','Link evidence'));
   if(!items.length)note(empty());
   list(items,({id:other,evidence,route})=>{
-    side.append(choice(other,route));
+    const target=view===3&&filters.type()==='indirect'?name(evidence[0][1]):null;
+    side.append(choice(other,target?'→ '+target:route));
     if(evidence?.length)details(view===1?ui('İlişki yolu','Relationship path'):quantity(evidence.length,'kaynak konumu','source locations'),evidence,items.length<=3);
     else note(ui('Sayfa veya rota ile ilişkilendirildi. Doğrudan çağrı yolu bulunamadı.','Related to a page or route. No direct call path found.'));
   });
-  if(view===3&&reverse.size>items.length+1){
+  if(view===3&&!filters.type()&&reverse.size>reverse.get(selected).length+1){
     section(ui('Dolaylı etkiler','Indirect impact'));
-    list([...reverse.values()].slice(1).flat(),x=>details(name(x.id)+' → '+name(x.evidence[0][1]),x.evidence));
+    list(filters.filter([...reverse.values()].slice(1).flat()),x=>details(name(x.id)+' → '+name(x.evidence[0][1]),x.evidence));
   }
 }
 // Restore the selection once after a language switch.

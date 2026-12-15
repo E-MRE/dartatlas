@@ -1,5 +1,5 @@
 // Persist structural identities only. A new snapshot may reorder every node.
-function pathRecords(nodes,model,finder){
+function pathRecords(nodes,model,finder,nav){
   const key=id=>{
     if(typeof id==='string')return JSON.stringify(['folder',id]);
     const parts=[model.path(id)];
@@ -19,19 +19,29 @@ function pathRecords(nodes,model,finder){
     }
   }
   function describe(step){
+    if(step.type==='navigation')return {key:key(step.id),type:step.type,
+      sources:step.evidence.flatMap(([u,v])=>[key(u),key(v)]),
+      kinds:step.evidence.map(e=>e[2])};
     return {key:key(step.id),type:step.type||'start',
       sources:(step.evidence||[]).map(e=>key(e[0])).sort()};
   }
   function capture(path){
     return path.map(describe);
   }
-  function resolve(saved){
+  function resolve(saved,screen=false){
     index();
     const path=[];
     for(const part of saved){
       if(!lookup.has(part.key))return {path,status:'missing'};
       const id=lookup.get(part.key);
       if(id===null||part.sources.some(k=>lookup.get(k)==null))return {path,status:'changed'};
+      if(screen){
+        if(!nav?.page(id))return {path,status:'changed'};
+        if(!path.length){path.push({id});continue}
+        const matches=nav.exits(path.at(-1).id).filter(s=>s.id===id&&JSON.stringify(describe(s))===JSON.stringify(part));
+        if(matches.length!==1)return {path,status:'changed'};
+        path.push(matches[0]);continue;
+      }
       const options=path.length?finder.branches(path.at(-1),path.length===1):[{id}];
       const step=options.find(s=>s.id===id&&(s.type||'start')===part.type);
       if(!step||JSON.stringify(describe(step).sources)!==JSON.stringify(part.sources))return {path,status:'changed'};
@@ -47,7 +57,7 @@ function commonStart(a,b){
   return i;
 }
 function createLibrary(finder,openPath,playPath){
-  const records=pathRecords(nodes,m,finder);
+  const records=pathRecords(nodes,m,finder,navigation);
   const modal=$('#library'),body=$('#savedBody'),trigger=$('#saved');
   const key=()=>JSON.stringify(['dartatlas.paths.v1',project,location.pathname]);
   const label=step=>name(step.id);
@@ -66,10 +76,10 @@ function createLibrary(finder,openPath,playPath){
     if(!modal.open)modal.showModal();
   }
   $('#libClose').onclick=()=>modal.close();
-  function save(path){
-    show(ui('Yolu kaydet','Save path'));
+  function save(path,screen=false){
+    show(screen?ui('Ekran rotasını kaydet','Save screen route'):ui('Yolu kaydet','Save path'));
     const labels=path.map(label);
-    const checked=records.resolve(records.capture(path));
+    const checked=records.resolve(records.capture(path),screen);
     if(checked.status!=='ok'){
       body.append(el('p',ui('Belirsiz tanımlar nedeniyle bu yol güvenle kaydedilemiyor.','Ambiguous declarations prevent saving this path.')));
       return;
@@ -87,7 +97,7 @@ function createLibrary(finder,openPath,playPath){
       if(!title.value.trim())return title.focus();
       try{
         const saved=read();
-        saved.unshift({title:title.value.trim(),note:memo.value,labels,steps:records.capture(path)});
+        saved.unshift({screen,title:title.value.trim(),note:memo.value,labels,steps:records.capture(path)});
         localStorage.setItem(key(),JSON.stringify(saved));
       }catch{message.textContent=error;return}
       browse();
@@ -105,15 +115,18 @@ function createLibrary(finder,openPath,playPath){
     if(!saved.length)body.append(el('p',ui('Keşfet ile bir dal izle ve ☆ Yolu kaydet düğmesini kullan.','Follow a branch in Explore and select ☆ Save path.')));
     let first=null;
     for(const [i,item] of saved.entries()){
-      const {path,status:state}=records.resolve(item.steps);
+      const screen=item.screen===true;
+      const {path,status:state}=records.resolve(item.steps,screen);
+      const resume=()=>{modal.close();if(screen)journeys.resume(path);else{view=2;openPath(path)}};
+      const replay=()=>{modal.close();if(screen)journeys.play(path);else playPath(path)};
       const card=el('article'),actions=el('div',null,'routeActions');
-      card.append(el('strong',item.title),el('p',item.note),el('small',item.labels.join(' → ')),
+      card.append(el('small',screen?ui('Ekran rotası','Screen route'):ui('Kod akışı','Code path'),'tag'),el('strong',item.title),el('p',item.note),el('small',item.labels.join(' → ')),
         el('p',status[state]+(state==='ok'?'':' · '+item.labels[path.length]),state));
       if(state==='ok'){
-        actions.append(btn(ui('Yolu aç','Open path'),()=>{modal.close();openPath(path)},'primary'),
-          btn(ui('▶ Oynat','▶ Play'),()=>{modal.close();playPath(path)}));
+        actions.append(btn(ui('Yolu aç','Open path'),resume,'primary'),
+          btn(ui('▶ Oynat','▶ Play'),replay));
       }else if(path.length){
-        actions.append(btn(ui('Son geçerli adıma git','Open verified prefix'),()=>{modal.close();openPath(path)}));
+        actions.append(btn(ui('Son geçerli adıma git','Open verified prefix'),resume));
       }
       if(saved.length>1){
         const pick=btn(ui('Karşılaştır','Compare'),()=>{

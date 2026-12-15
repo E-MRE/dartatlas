@@ -127,3 +127,11 @@ node --test tool/*.test.mjs
 2. Extend the optional Flutter conventions and validate more routing and dependency injection patterns.
 3. Measure change impact against known edits and tests. Avoid matching by method name alone.
 4. Validate on independent projects and publish only after reviewing compatibility, privacy, licensing and examples.
+
+## Screen routes
+
+In the demo, open **Screens → LibraryPage → Start route**. Select the BookPage card, then **Finish here**. Replay the sequence and try **Service paths** on the second step. **Back to route** resumes at the same step. Save before reloading or changing languages. Both Screens and Flows list saved routes alongside code paths. A missing or ambiguous transition prevents full replay.
+
+Repeated screens are allowed. Choose a handler when several transitions share a destination. Constructing a destination is static evidence only. Branch conditions may be incompatible. Screen contents group related widgets, state, members, services and tests. Search by symbol or file. A shared component may appear under multiple screens.
+
+Graph filters initially hide tests. They affect displayed branches, while search, evidence and saved-path verification use the entire snapshot. Generated code is recognized by filename suffix. Git filtering requires a map built with `--git`.

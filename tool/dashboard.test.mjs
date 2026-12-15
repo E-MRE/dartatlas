@@ -104,7 +104,7 @@ test('switching tabs retains search and exact identity even on empty results',()
     }};
   const context=vm.createContext({document,window:{scrollTo(){}}});
   const run=code=>vm.runInContext(code,context);
-  run(['language','model','paths', 'bookmarks','player','explore','app'].map(n=>source(n+'.js')).join('\n'));
+  run(['language','model','paths', 'screens','bookmarks','player','explore','app'].map(n=>source(n+'.js')).join('\n'));
   for(const [query,id,counts] of [['Other.save',4,[1,0,1,0]],['Store',1,[1,1,0,1]],['/items',3,[0,1,0,1]]]){
     run("input.value="+JSON.stringify(query)+";suggestions();results.children[0].click()");
     counts.forEach((count,i)=>{
@@ -246,4 +246,42 @@ test('saved links survive reordered ids and line moves, but require the original
   assert.equal(update({signature:['void',['arg','int']]}).status,'missing');
   assert.equal(bookmarks({...data,nodes:[...data.nodes,data.nodes[3]]}).resolve(saved).status,'changed');
   assert.equal(commonStart(saved,[saved[0],{...saved[1],type:'references'}]),1);
+});
+
+const navigationModel=vm.runInNewContext(source('screens.js')+';navigationModel');
+test('screen walks preserve a repeated screen and invalidate the first broken transition',()=>{
+  const screens=[{page:1,proofs:[{link:true,id:2,chain:[[3,2,'creates',7]]}]},
+    {page:2,proofs:[{link:true,id:1,chain:[[4,1,'creates',9]]}]}];
+  const m=model(data),nav=navigationModel(screens,data.nodes,m,[]);
+  const records=pathRecords(data.nodes,m,null,nav);
+  const saved=records.capture([{id:1},nav.exits(1)[0],nav.exits(2)[0]]);
+  screens[0].proofs[0].chain[0][3]=200;
+  assert.equal(records.resolve(saved,true).status,'ok');
+  screens[1].proofs=[];
+  const broken=records.resolve(saved,true);
+  assert.equal(broken.status,'changed');
+  assert.equal(broken.path.length,2);
+});
+test('screen proof distinguishes alternative handlers and rejects ambiguity',()=>{
+  const screens=[{page:1,proofs:[3,4].map(from=>({id:2,link:true,chain:[[from,2,'creates',9]]}))},{page:2,proofs:[]}];
+  const m=model(data),nav=navigationModel(screens,data.nodes,m,[]);
+  const records=pathRecords(data.nodes,m,null,nav);
+  const saved=records.capture([{id:1},nav.exits(1)[1]]);
+  assert.equal(records.resolve(saved,true).path[1].evidence[0][0],4);
+  screens[0].proofs.push(screens[0].proofs[1]);
+  assert.equal(records.resolve(saved,true).status,'changed');
+  screens[0].proofs.splice(1);
+  assert.equal(records.resolve(saved,true).status,'changed');
+});
+test('screen contents follow components, stop at another page and scope service origins',()=>{
+  const nodes=data.nodes.map((n,i)=>i===2?{...n,uiKind:'widget'}:n);
+  const edges=[[3,2,'creates',1],[4,1,'creates',2],[4,7,'creates',3]];
+  const screens=[{page:1,title:'first',proofs:[]},{page:7,title:'second',proofs:[]}];
+  const flows=[{entry:3,tour:{origins:[{page:1,caller:3},{page:7,caller:4}],steps:[]}}];
+  const m=model({nodes,edges,screens,flows:[]}),nav=navigationModel(screens,nodes,m,flows);
+  const groups=nav.anatomy(1);
+  assert.deepEqual([...groups.widgets],[2]);
+  assert.deepEqual([...groups.methods],[3,4]);
+  assert.equal(nav.tours(1).length,1);
+  assert.equal(nav.tours(1)[0].o.caller,3);
 });
