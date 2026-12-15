@@ -28,6 +28,7 @@ dartatlas
 dartatlas --lang en
 dartatlas /path/to/package --no-tests --no-open
 dartatlas --output ./report.html --no-open
+dartatlas --git --vscode
 ```
 
 The CLI picks the closest ancestor with a pubspec, infers Flutter from its manifest and scans lib, bin and optionally test. Choose an individual package in a workspace. Use `--flutter` or `--no-flutter` to override hints. To scan a directory named like a subcommand, prefix it with `./`.
@@ -62,18 +63,26 @@ The low-level `floorplan` command exports files, symbols and imports for a custo
 
 ## Explore the map
 
-Open the generated HTML in a modern browser with Map.groupBy and CSS zoom. Select a node to refocus, use + to expand its branch, drag blank space to pan and use the breadcrumb or back arrow to return. Search selects a declaration by identity. Text stays in the box without filtering away related symbols. The panel icon next to **Başa dön** toggles the inspector while preserving the graph. The ellipsis expands long paths. Reloading resets selection.
+Open the generated HTML in a modern browser with Map.groupBy and CSS zoom. Select a node to refocus, use + to expand its branch, drag blank space to pan and use the breadcrumb or back arrow to return. Search selects a declaration by identity. Text stays in the box without filtering away related symbols. The panel icon next to **Reset** toggles the inspector while preserving the graph. The ellipsis expands long paths. Reloading resets selection.
 
-- **Mimari** starts at the project root. Folder and file selections can switch between containment and grouped project imports. Counts refer to import sites. File paths are structural groupings and carry no inferred business meaning.
-- **Ekranlar** groups AutoRoute records by route class. Where no routes resolve, Page/Screen class names supply candidates. Evidence may follow createState, mixins, base classes and local View construction. A constructed destination may never be visited. Dynamic navigation, nested widgets and custom routing may be missed.
-- **Akışlar** follows project-local calls, creations and method references. These branches are possible dependencies, without execution order or branch conditions. A class or folder summarizes outward edges. Optional Flutter request candidates annotate the graph. Dashed defaults depend on the calling context and stay out of impact calculations.
-- **Etki analizi** walks incoming edges and retains one shortest path per consumer. Multiple references in the same declaration are grouped with source lines. A test main can contain many cases. Transitive impact does not predict a failing test or compilation error.
+- **Architecture** starts at the project root. Folder and file selections can switch between containment and grouped project imports. Counts refer to import sites. File paths are structural groupings and carry no inferred business meaning.
+- **Screens** groups AutoRoute records by route class. Where no routes resolve, Page/Screen class names supply candidates. Evidence may follow createState, mixins, base classes and local View construction. A constructed destination may never be visited. Dynamic navigation, nested widgets and custom routing may be missed.
+- **Flows** follows project-local calls, creations and method references. These branches are possible dependencies, without execution order or branch conditions. A class or folder summarizes outward edges. Optional Flutter request candidates annotate the graph. Dashed defaults depend on the calling context and stay out of impact calculations.
+- **Impact analysis** walks incoming edges and retains one shortest path per consumer. Multiple references in the same declaration are grouped with source lines. A test main can contain many cases. Transitive impact does not predict a failing test or compilation error.
+
+### Screen routes
+
+In the demo, open **Screens → LibraryPage → Start route**. Select the BookPage card, then **Finish here**. Replay the sequence and try **Service paths** on the second step. **Back to route** resumes at the same step. Save before reloading or changing languages. Both Screens and Flows list saved routes alongside code paths. A missing or ambiguous transition prevents full replay.
+
+Repeated screens are allowed. Choose a handler when several transitions share a destination. Constructing a destination is static evidence only. Branch conditions may be incompatible. Screen contents group related widgets, state, members, services and tests. Search by symbol or file. A shared component may appear under multiple screens.
+
+Graph filters initially hide tests. They affect displayed branches, while search, evidence and saved-path verification use the entire snapshot. Generated code is recognized by filename suffix. Git filtering requires a map built with `--git`. In Architecture, use **Private** and **Public** to filter names by their leading underscore.
 
 ### Explore a code path
 
-Select a symbol, then use **Akışlar**. **Keşfet** starts at that selection. Calls, object creations and callback references are grouped by target identity and kind. Branch search applies to this step only. Select a branch or press Right when there is exactly one exit. Filtering a fork down to one visible branch does not silently pick it. Use **Geri al**, Left or the sidebar to revisit an earlier step. A repeated symbol ends the walk. **Yolu oynat** replays the path you chose, including on plain Dart projects.
+Select a symbol, then use **Flows**. **Explore** starts at that selection. Calls, object creations and callback references are grouped by target identity and kind. Branch search applies to this step only. Select a branch or press Right when there is exactly one exit. Filtering a fork down to one visible branch does not silently pick it. Use **Undo**, Left or the sidebar to revisit an earlier step. A repeated symbol ends the walk. **Play path** replays the path you chose, including on plain Dart projects.
 
-**Hedef seç** also works without starting a walk. It lists targets reachable from the current step. Preview a path, play it, or open it in the explorer. Breadth-first searches prefer direct code evidence, then references, then inferred bindings and screen associations. Within each tier shorter paths come first. At most three paths with distinct first branches are shown. This is a navigation aid, not a proof of execution order. A missing path can reflect incomplete static analysis.
+**Choose target** also works without starting a walk. It lists targets reachable from the current step. Preview a path, play it, or open it in the explorer. Breadth-first searches prefer direct code evidence, then references, then inferred bindings and screen associations. Within each tier shorter paths come first. At most three paths with distinct first branches are shown. This is a navigation aid, not a proof of execution order. A missing path can reflect incomplete static analysis.
 
 Filter targets by API, direct neighbors or methods. Compare alternatives to see where they diverge. Select **Full path** in the player for a numbered overview. Direct test links identify source references only. They do not measure coverage.
 
@@ -83,9 +92,11 @@ Use `--git` to mark scanned files with staged, unstaged or untracked changes at 
 
 ### Guided request paths
 
-In **Akışlar**, select a detected entry and press **Akışı oynat**. The origin menu distinguishes call sites, including separate views calling the same method. Regenerate traces to retain the page associated with each call site. Older traces can still show callers. With multiple operations, choose a path and press play. Playback pauses after manual steps, when the tab becomes hidden, or on initial load with reduced motion. Use the arrow buttons or Left/Right keys, click a step, or press Escape to return. Source links select the owning declaration on the graph.
+In **Flows**, select a detected entry and press **Play flow**. The origin menu distinguishes call sites, including separate views calling the same method. Regenerate traces to retain the page associated with each call site. Older traces can still show callers. With multiple operations, choose a path and press play. Playback pauses after manual steps, when the tab becomes hidden, or on initial load with reduced motion. Use the arrow buttons or Left/Right keys, click a step, or press Escape to return. Source links select the owning declaration on the graph.
 
 Guided API playback illustrates static Flutter request candidates. It never runs the target application or sends a request. A missing candidate leaves the ordinary graph available.
+
+Playback starts in **Map** mode. The highlighted pair and moving dot indicate the direction of the current static link. Drag the canvas, zoom with + and − or click the percentage to fit. Switch to **Step by step** or **Full path** without changing steps. Reduced motion disables the pulse and camera animation.
 
 ## Optional Floorplan export
 
@@ -98,7 +109,7 @@ dart run bin/dartatlas.dart traces .dartatlas/graph.json > .dartatlas/traces.jso
 node tool/map.mjs .dartatlas/graph.json .dartatlas/traces.json "$FLOORPLAN_SKILL" .dartatlas/export
 ```
 
-The export generates a native index and separate Floorplan pages. Open a request candidate from Akışlar to follow its external link. Without candidates, the import map is linked from Mimari. The viewer template customizations are version-specific.
+The export generates a native index and separate Floorplan pages. Open a request candidate from Flows to follow its external link. Without candidates, the import map is linked from Architecture. The viewer template customizations are version-specific.
 
 The `--flutter` option adds evidence to the snapshot. It can include relative endpoint and route paths. Keep snapshots, traces and HTML private. Only combine files from the same scan. The adapter does not send application requests.
 
@@ -127,13 +138,3 @@ node --test tool/*.test.mjs
 2. Extend the optional Flutter conventions and validate more routing and dependency injection patterns.
 3. Measure change impact against known edits and tests. Avoid matching by method name alone.
 4. Validate on independent projects and publish only after reviewing compatibility, privacy, licensing and examples.
-
-## Screen routes
-
-In the demo, open **Screens → LibraryPage → Start route**. Select the BookPage card, then **Finish here**. Replay the sequence and try **Service paths** on the second step. **Back to route** resumes at the same step. Save before reloading or changing languages. Both Screens and Flows list saved routes alongside code paths. A missing or ambiguous transition prevents full replay.
-
-Repeated screens are allowed. Choose a handler when several transitions share a destination. Constructing a destination is static evidence only. Branch conditions may be incompatible. Screen contents group related widgets, state, members, services and tests. Search by symbol or file. A shared component may appear under multiple screens.
-
-Graph filters initially hide tests. They affect displayed branches, while search, evidence and saved-path verification use the entire snapshot. Generated code is recognized by filename suffix. Git filtering requires a map built with `--git`.
-
-Playback starts in **Map** mode. The highlighted pair and moving dot indicate the direction of the current static link. Drag the canvas, zoom with + and − or click the percentage to fit. Switch to **Step by step** or **Full path** without changing steps. Reduced motion disables the pulse and camera animation.

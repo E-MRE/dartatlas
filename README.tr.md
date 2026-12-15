@@ -63,8 +63,8 @@ Bir hedefin kodda oluşturulması geçişin gerçekleştiğini kanıtlamaz. Fark
 
 **Ekran içeriği** seçilen sayfanın ve ilişkilendirilen bileşenlerin üyelerini sınıfa göre gruplar. Ad veya dosya ile ara. Bir üyeye tıklarsan Mimari açılır. Ekranlar’a dönüp **Son adıma dön** ile rotayı sürdürebilirsin. Ortak bileşenlerdeki üyeler ve testler başka ekranlarla da ilişkili olabilir. Statik tarama koşullu veya dinamik widget ağacının görünürlüğünü belirlemez.
 
-**Filtreler** haritanın gösterdiği dalları değiştirir. Testler başlangıçta gizlidir. Test sayıları, arama, kanıtlar ve kayıt doğrulaması tüm taramayı kullanır. Üretilmiş dosyalar ad son eklerinden anlaşılır. Git seçeneği için haritayı `--git` ile oluştur. Her sekmenin kendi filtreleri vardır.
+**Filtreler** haritanın gösterdiği dalları değiştirir. Testler başlangıçta gizlidir. Test sayıları, arama, kanıtlar ve kayıt doğrulaması tüm taramayı kullanır. Üretilmiş dosyalar ad son eklerinden anlaşılır. Git seçeneği için haritayı `--git` ile oluştur. Mimari sekmesindeki **Private** filtresi adı alt çizgiyle başlayan tanımları, **Public** diğerlerini gösterir.
 
-### Haritada oynatma
+## Haritada oynatma
 
 Akış oynatıcısı **Harita** ile açılır. Etkin adım ve sıradaki hedef birlikte vurgulanır. Bağlantıdaki nokta yönü gösterir. Kesikli çizgi olası bir ilişkiyi belirtir. Boş alandan sürükle, + ve − ile yakınlığı değiştir, yüzde düğmesiyle tüm yolu sığdır. **Adım adım** veya **Tüm yol** ile aynı adımda görünümü değiştirebilirsin. İşletim sisteminin azaltılmış hareket tercihinde oynatma elle başlar ve hareketli nokta gizlenir.
