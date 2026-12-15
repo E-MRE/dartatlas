@@ -52,6 +52,17 @@ Haritayı aynı konumda yeniden üretip sayfayı yenilediğinde her kayıt günc
 - `dartatlas --git` tarama anında Git'te değişmiş, yeni veya hazırlık alanındaki dosyaları işaretler. İşaret dosya düzeyindedir.
 - `dartatlas --vscode` kaynak satırlarını VS Code ile açar. Yerel projenin tam yolu HTML içine yazılır. Bu dosyayı özel tut.
 
+## Veri yolculuğu
+
+1. Kitapçı demosunda **Veri yolculuğu**’nu aç. `rawIsbn` ara ve `BookPage` alanını seç. Bir tanım seçiliyse arama o kapsamda başlar. **Tüm projede ara** ile kapsamı genişlet.
+2. **Nereye gidiyor?** altında değerin `trim` işleminden geçip `isbn` değişkenine ulaşmasını incele. **JSON** filtresi `book_isbn` alanını, **API** filtresi kitap adresini, **Yazma** filtresi okuma listesine ekleme işlemini gösterir.
+3. Bir yolu aç. Adımlara tıklayarak kaynakta ilişkiyi kuran tanıma git veya **Yolu oynat** ile haritada izle. **Veri yolculuğuna dön** açık sonucu korur. **Sonraki adımı seç** ile bir dalı kendin izle. Üstteki düğmeler önceki adımlara döner.
+4. `BookCubit.load` metodundaki `isbn` parametresini seç ve **Nereden geliyor?** ile ilk alana kadar geri git. Aramada metot ve değer adını birlikte kullanabilirsin. Test dosyalarını **Testler** ile dahil et.
+
+DartAtlas atama, argüman, dönüş, nesne alanı ve dönüşüm bağlantılarını çözümler. Flutter taramasında callback ve türü belirlenebilen Bloc bağlantılarını da arar. Kesikli bağlantılar olasılık belirtir. Aynı türün farklı örnekleri, dinamik çağrılar, koşullar ve tekrarlanan yazmalar eksik veya fazladan yollar üretebilir. Otomatik arama en fazla 24 adım ilerler. Sınıra ulaşırsan bir ara adımı seçerek devam et. Sonuç bulunmaması veri akışının imkânsız olduğunu kanıtlamaz.
+
+Uygulama çalıştırılmaz. Harita kaynak tanımlayıcılarını, dosya yollarını ve `toJson` ile `fromJson` içindeki bazı sabit JSON anahtarlarını içerir. Özel haritaları paylaşma. Önceki taramaları bu özellikle kullanmak için haritayı yeniden üret.
+
 ## Başlangıç ve bitiş seçmek
 
 Mimari’de `BookCubit.load` tanımını bul ve **Başlangıç seç**’e bas. Akışlar’a geçip `ReadingList.save` ara ve **Bitiş seç**’e bas. Aradaki `BookCubit.remember` çağrısını ve kaynak satırlarını görebilirsin. **Başlangıcı değiştir** seçili tanımı başlangıç yapar. **Temizle** işareti kaldırır.

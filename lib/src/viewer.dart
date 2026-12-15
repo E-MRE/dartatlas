@@ -84,6 +84,7 @@ Future<String> renderMap(
       'flowmap',
       'player',
       'explore',
+      'values',
       'app',
     ])
       asset('$part.js'),
@@ -115,6 +116,7 @@ Future<String> renderMap(
     return value;
   }
 
+  final values = graph['values'];
   final payload = {
     'project': name,
     if (editorRoot != null) 'editorRoot': editorRoot,
@@ -125,6 +127,17 @@ Future<String> renderMap(
       ],
     'graph': {
       'indexed': true,
+      if (values != null)
+        'values': {
+          'points': [
+            for (final a in values['points'])
+              [ids[a[0]], a[1], a[2], a[3], if (a.length > 4) a[4]],
+          ],
+          'links': [
+            for (final a in values['links'])
+              [a[0], a[1], a[2], ids[a[3]], a[4], if (a.length > 5) a[5]],
+          ],
+        },
       'nodes': [
         for (final n in nodes)
           [

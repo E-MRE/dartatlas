@@ -15,8 +15,14 @@ class BookCubit {
 }
 
 class BookPage {
-  void build() =>
-      BookButton(onPressed: () => BookCubit().load('123')).onPressed();
+  final rawIsbn = ' 123 ';
+
+  void build() {
+    final isbn = normalizeIsbn(rawIsbn);
+    final query = BookQuery(isbn: isbn);
+    BookButton(onPressed: () => BookCubit().load(isbn)).onPressed();
+    query.toJson();
+  }
 }
 
 class BookButton {
@@ -27,4 +33,13 @@ class BookButton {
 class LibraryPage {
   void preview() => BookPage().build();
   void save() => BookCubit().remember('123');
+}
+
+String normalizeIsbn(String text) => text.trim();
+
+class BookQuery {
+  final String isbn;
+  BookQuery({required this.isbn});
+
+  Map<String, String> toJson() => {'book_isbn': isbn};
 }

@@ -79,6 +79,7 @@ const filters=graphFilters();
 const journeys=screenWorkspace();
 const player=createPlayer();
 const explorer=createExplorer(player);
+valueWorkspace(data.values);
 function refresh(){
   player.update();
   explorer.update();

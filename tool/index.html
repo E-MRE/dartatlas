@@ -424,6 +424,33 @@ aside .inlinePlay{display:inline-block;width:auto;padding:5px 11px;font-size:13p
  .onMap #flowZoom{margin-bottom:5px}
 }
 @media(prefers-reduced-motion:reduce){#flowLinks g,.onMap #flowWorld{transition:none!important}}
+#valuesButton,#values .vBar button{border:1px solid var(--line);font-weight:600;color:var(--accent);font-size:13px;background:white;padding:7px 10px}
+#valuesButton{color:var(--blue);border-color:#bfceef;background:#f3f6ff}
+#valuesButton:hover,#values .vBar button:hover{background:#e9f1ff}
+#values{width:min(740px,96vw);height:min(790px,91dvh);padding:18px;border:1px solid var(--line);border-radius:18px;color:var(--ink);overflow:hidden}
+#values[open]{display:flex;flex-direction:column;gap:12px}
+#values::backdrop{background:#0b283860;backdrop-filter:blur(3px)}
+#values input{background:#f5f8fb;color:var(--ink);border:1px solid #b3c6d5;font-size:16px}
+#values input::placeholder{color:var(--dim)}
+#valueBody{flex:1;min-height:0;overflow:auto;overflow-wrap:anywhere;padding-right:4px;scrollbar-gutter:stable}
+#values small,#values p{display:block;color:var(--dim);margin:4px 0;font-size:12px}
+#values .vBar,.vTrail{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:3px 0 9px}
+#values .vBar [aria-pressed=true],#values .vBar .vPlay{background:var(--accent);color:white}
+#values .vFilters button{font-size:12px;border-radius:15px;padding:5px 9px}
+#values .vFilters{gap:4px;margin-top:12px}
+.vTrail button{background:#e5f5ef;font-weight:600;color:#125c4e;overflow-wrap:anywhere}
+.vTrail button+button:before{content:'› ';color:#408579}
+.vItem,#values summary{padding:10px 12px;border-bottom:1px solid var(--line);width:100%;overflow-wrap:anywhere;cursor:pointer}
+#values summary{background:#f2f6fb;border-radius:8px}
+#values details{margin:7px 0}
+#values details[open] summary{margin-bottom:10px;background:#e4ecfa;color:#1b4285}
+.vKind{float:right;color:#3455ad;font-size:12px;margin-left:6px;font-weight:600}
+.vRow{display:flex;align-items:center;border-left:2px solid var(--accent);margin-left:10px;padding-left:6px}
+.vRow button{flex:1;overflow-wrap:anywhere;min-width:0}
+.vRow a{max-width:25%;font-size:12px}
+.vRow.vGuess{border-left:2px dashed #b5792b}
+.vRow.vGuess b{color:#865210}
+@media(max-width:560px){#values{padding:11px;gap:8px}#values .vBar button{font-size:12px;padding:7px}#valuesButton{font-size:12px}}
 </style>
 <header>
 <svg viewBox="0 0 32 32" fill="none" stroke="#76e2c4" stroke-width="2.3"><path d="M4 6l8-3 8 4 8-3v22l-8 3-8-4-8 3zM12 3v22M20 7v22"/></svg>
@@ -443,10 +470,15 @@ aside .inlinePlay{display:inline-block;width:auto;padding:5px 11px;font-size:13p
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M15 3v18"/></svg></button></div>
 <main>
 <div id="map">
-<div id="mode"><div id="caption" role="status"></div><button id="filterToggle"></button><button id="saved" hidden></button><button id="explore" hidden>Keşfet</button><button id="target" hidden>Hedef seç</button><button id="launch" hidden>▶ Akışı oynat</button><button id="dependencies" hidden>Bağımlılıkları göster</button></div>
+<div id="mode"><div id="caption" role="status"></div><button id="valuesButton" hidden></button><button id="filterToggle"></button><button id="saved" hidden></button><button id="explore" hidden>Keşfet</button><button id="target" hidden>Hedef seç</button><button id="launch" hidden>▶ Akışı oynat</button><button id="dependencies" hidden>Bağımlılıkları göster</button></div>
 <div id="filterPanel" hidden></div>
 <div id="screenTools" hidden></div>
 <div id="journey" hidden></div>
+<dialog id="values" aria-labelledby="valueTitle">
+<div class="dialoghead"><h2 id="valueTitle"></h2><button id="valueClose">✕</button></div>
+<input id="valueSearch" type="search" autocomplete="off">
+<div id="valueBody"></div><small id="valueNote"></small>
+</dialog>
 <dialog id="anatomy" aria-labelledby="anatomyTitle"><div class="dialoghead"><h2 id="anatomyTitle"></h2><button id="closeAnatomy" aria-label="Kapat">✕</button></div><div id="anatomyBody"></div></dialog>
 <div id="walk" hidden>
 <div id="walkbar">

@@ -104,7 +104,7 @@ test('switching tabs retains search and exact identity even on empty results',()
     }};
   const context=vm.createContext({document,window:{scrollTo(){},matchMedia:()=>({matches:false})}});
   const run=code=>vm.runInContext(code,context);
-  run(['language','model','paths', 'screens','bookmarks','flowmap','player','explore','app'].map(n=>source(n+'.js')).join('\n'));
+  run(['language','model','paths', 'screens','bookmarks','flowmap','player','explore','values','app'].map(n=>source(n+'.js')).join('\n'));
   for(const [query,id,counts] of [['Other.save',4,[1,0,1,0]],['Store',1,[1,1,0,1]],['/items',3,[0,1,0,1]]]){
     run("input.value="+JSON.stringify(query)+";suggestions();results.children[0].click()");
     counts.forEach((count,i)=>{

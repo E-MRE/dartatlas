@@ -70,6 +70,17 @@ Open the generated HTML in a modern browser with Map.groupBy and CSS zoom. Selec
 - **Flows** follows project-local calls, creations and method references. These branches are possible dependencies, without execution order or branch conditions. A class or folder summarizes outward edges. Optional Flutter request candidates annotate the graph. Dashed defaults depend on the calling context and stay out of impact calculations.
 - **Impact analysis** walks incoming edges and retains one shortest path per consumer. Multiple references in the same declaration are grouped with source lines. A test main can contain many cases. Transitive impact does not predict a failing test or compilation error.
 
+### Data journey
+
+1. Open **Data journey**, search for `rawIsbn` in the demo and select the field in `BookPage`. The current selection sets the initial scope. Use **Search whole project** to widen it.
+2. Choose **Where to?** and follow the value through `trim` into `isbn`. Filter by **JSON** for `book_isbn`, **API** for the book address or **Writes** for the reading list.
+3. Expand a path. Select a step to inspect its source declaration or **Play path** to animate it. **Back to data journey** restores the expanded result. Use **Choose next step** to follow a branch manually. Click any breadcrumb to backtrack.
+4. Select the `isbn` parameter of `BookCubit.load`. Choose **Where from?** to trace it back to the original field. Search accepts a method name and value name together. Toggle **Tests** to include scanned tests.
+
+The analyzer connects assignments, arguments, returns, fields and transformations. Flutter scans also look for callback bindings and typed Bloc state consumers. Dashed links are inferred. Different instances of the same type, dynamic dispatch, conditions and repeated writes can yield extra or missing paths. Automatic search is bounded to 24 additional steps and a limited number of branches. Choose an intermediate step to continue. An empty result cannot rule out a flow.
+
+The app never runs during analysis. Maps contain identifiers, paths and some literal JSON keys from `toJson` and `fromJson`. Keep private maps local. Regenerate older snapshots to enable this view.
+
 ### Choose both endpoints
 
 In Architecture, find `BookCubit.load` and click **Set start**. Switch to Flows, find `ReadingList.save` and click **Set end**. Inspect the call through `BookCubit.remember`. **Replace start** uses the current selection. **Clear** removes the pin.

@@ -6,7 +6,11 @@ Run `dartatlas --demo --lang en` from any directory. To keep saved paths availab
 dartatlas --demo --lang en --no-open -o bookshop.html
 ```
 
-Open `bookshop.html` and try both views.
+Open `bookshop.html` and try these walkthroughs.
+
+## Data journey
+
+Open **Data journey**, search for `rawIsbn` and choose **Where to?**. Compare the JSON key `book_isbn`, the catalog endpoint and the reading list write. Play a path, return and choose a different branch. Search for `BookCubit.load isbn` and choose **Where from?** to follow the parameter upstream to `rawIsbn`.
 
 ## Screen route
 

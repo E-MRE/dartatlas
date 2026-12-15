@@ -5,11 +5,13 @@ import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
-import 'package:analyzer/dart/element/type.dart' show FunctionType;
+import 'package:analyzer/dart/element/type.dart'
+    show FunctionType, InterfaceType, VoidType;
 import 'package:path/path.dart' as p;
 
 part 'src/flutter_hints.dart';
 part 'src/traces.dart';
+part 'src/values.dart';
 part 'src/interactions.dart';
 
 typedef Row = Map<String, dynamic>;
@@ -66,6 +68,7 @@ Future<Row> scan(
   }
   return {
     'schema': 'dart_atlas/1',
+    'values': graph.values.finish(graph.nodes),
     if (flutter) 'flutterHints': graph.hints,
     'nodes': graph.nodes.values.toList(),
     'edges': graph.edges
@@ -79,6 +82,7 @@ class _Graph {
   final nodes = <String, Row>{};
   final edges = <Row>[];
   final bool flutter;
+  final values = _Values();
   final hints = <Row>[];
   _Graph(this.root, this.flutter);
   String rel(String s) => p.posix.joinAll(p.split(p.relative(s, from: root)));
@@ -93,6 +97,7 @@ class _Graph {
 
 class _Visitor extends RecursiveAstVisitor<void> {
   final _Graph g;
+  final versions = <String, String>{};
   final String file;
   final ResolvedUnitResult r;
   String owner;
@@ -141,6 +146,8 @@ class _Visitor extends RecursiveAstVisitor<void> {
     };
     final prev = owner;
     owner = id;
+    signature(n, e);
+    if (n is VariableDeclaration) feed(n.initializer, id, 'assign');
     if (e is InterfaceElement) {
       edge(n, 'extends', g.id(e.supertype?.element));
       for (final i in e.interfaces) {
@@ -228,6 +235,7 @@ class _Visitor extends RecursiveAstVisitor<void> {
   void visitVariableDeclaration(VariableDeclaration n) {
     final e = n.declaredFragment?.element;
     if (e is LocalVariableElement) {
+      local(n, e);
       final node = g.nodes[owner]!;
       (node['locals'] ??= <Row>[]).add({
         'name': n.name.lexeme,
@@ -247,8 +255,34 @@ class _Visitor extends RecursiveAstVisitor<void> {
 
   @override
   void visitConstructorFieldInitializer(ConstructorFieldInitializer n) {
+    feed(n.expression, reference(n.fieldName), 'store');
     if (g.flutter) fallback(n);
     super.visitConstructorFieldInitializer(n);
+  }
+
+  @override
+  void visitArgumentList(ArgumentList n) {
+    arguments(n);
+    super.visitArgumentList(n);
+  }
+
+  @override
+  void visitReturnStatement(ReturnStatement n) {
+    result(n.expression);
+    super.visitReturnStatement(n);
+  }
+
+  @override
+  void visitExpressionFunctionBody(ExpressionFunctionBody n) {
+    result(n.expression);
+    super.visitExpressionFunctionBody(n);
+  }
+
+  @override
+  void visitAssignmentExpression(AssignmentExpression n) {
+    final update = assignment(n);
+    super.visitAssignmentExpression(n);
+    if (update != null) versions[update.$1] = update.$2;
   }
 
   @override

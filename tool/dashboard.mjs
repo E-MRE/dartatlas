@@ -131,5 +131,9 @@ export function dashboard(graph, traces, cards, ui = tr => tr) {
     if(h.kind==='site')interactions.push({...h,owner,type:ids.get(h.type),
       bindings:h.bindings.map(b=>({...event(b),events:b.events.map(event)}))});
   }
-  return {nodes,edges,flows,screens,interactions,estimated,routeCount:routes.length,fallback:!traces.length && cards[0]?.filename};
+  const values=!graph.values||graph.indexed?graph.values:{
+    points:graph.values.points.map(([owner,...rest])=>[ids.get(owner),...rest]),
+    links:graph.values.links.map(([a,b,k,owner,...rest])=>[a,b,k,ids.get(owner),...rest])
+  };
+  return {nodes,edges,flows,screens,interactions,values,estimated,routeCount:routes.length,fallback:!traces.length && cards[0]?.filename};
 }

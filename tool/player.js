@@ -86,7 +86,7 @@ function createPlayer(){
     clearTimeout(timer);timer=null;
     play.textContent=index===steps.length-1?ui('↻ Tekrar oynat','↻ Replay'):ui('▶ Oynat','▶ Play');
   }
-  let parentRoute=null;
+  let parentRoute=null,returnToValues=null;
   function drill(choices){
     const sequence=steps,at=index,mapped=map.active(),wide=track.classList.contains('overview');
     stop();
@@ -97,7 +97,8 @@ function createPlayer(){
   }
   function close(restore=true){
     if(!active)return;
-    const back=parentRoute;
+    const back=parentRoute,resume=returnToValues;
+    returnToValues=null;
     parentRoute=null;
     active=false;stop();useMap(false);
     $('#exit').textContent=ui('← Haritaya dön','← Back to map');
@@ -110,6 +111,7 @@ function createPlayer(){
       returnFocus?.focus({preventScroll:true});
     }
     previous=null;
+    if(restore&&resume)resume();
     if(back&&restore){
       open([{sequence:back.sequence}]);
       useMap(back.mapped);toggleOverview(back.wide);
@@ -250,5 +252,11 @@ function createPlayer(){
     if(Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key].click()}
   });
   window.addEventListener?.('resize',()=>{if(active){layoutPath();focusStep(false)}});
-  return {open,update,link,replay:sequence=>open([{sequence}])};
+  return {open,update,link,replay:(sequence,resume)=>{
+    open([{sequence}]);
+    if(resume){
+      returnToValues=resume;
+      $('#exit').textContent=ui('← Veri yolculuğuna dön','← Back to data journey');
+    }
+  }};
 }

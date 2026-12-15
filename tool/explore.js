@@ -350,7 +350,7 @@ function createExplorer(player){
   $('#walkbar').append(pinWalk);
   $('#leave').onclick=()=>refresh();
   document.addEventListener('keydown',e=>{
-    if(!active()||$('#library').open||dialog.open||!$('#player').hidden||e.defaultPrevented||e.altKey||e.metaKey||e.ctrlKey||
+    if(!active()||$('#values').open||$('#library').open||dialog.open||!$('#player').hidden||e.defaultPrevented||e.altKey||e.metaKey||e.ctrlKey||
       ['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;
     const actions={ArrowLeft:undo,ArrowRight:forward,Escape:$('#leave')};
     if(Object.hasOwn(actions,e.key)){e.preventDefault();actions[e.key].click()}
