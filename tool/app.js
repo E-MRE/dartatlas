@@ -40,7 +40,7 @@ function relatedTests(ids,parent){
 const tabs=[...document.querySelectorAll('nav button')];
 const tree=$('#tree'), viewport=$('#viewport'), side=$('aside'), input=$('input'), results=$('#results');
 const kinds={file:ui('Dosya','File'),class:ui('Sınıf','Class'),method:ui('Metot','Method'),field:ui('Alan','Field'),getter:ui('Okuyucu','Getter'),setter:ui('Yazıcı','Setter'),constructor:ui('Kurucu','Constructor'),function:ui('Fonksiyon','Function'),enum:'Enum',variable:ui('Değişken','Variable'),extension:ui('Uzantı','Extension'),mixin:'Mixin'};
-const verbs={calls:ui('Çağrı','Call'),references:ui('Metot referansı','Method reference'),creates:ui('Oluşturma','Creation'),reads:ui('Okuma','Read'),writes:ui('Yazma','Write'),imports:ui('İçe aktarma','Import'),extends:ui('Kalıtım','Extends'),implements:ui('Arayüz','Implements'),with:'Mixin',default:ui('Varsayılan uygulama','Default implementation')};
+const verbs={typeArgument:ui('Tür argümanı','Type argument'),calls:ui('Çağrı','Call'),references:ui('Metot referansı','Method reference'),creates:ui('Oluşturma','Creation'),reads:ui('Okuma','Read'),writes:ui('Yazma','Write'),imports:ui('İçe aktarma','Import'),extends:ui('Kalıtım','Extends'),implements:ui('Arayüz','Implements'),with:'Mixin',default:ui('Varsayılan uygulama','Default implementation')};
 const fmt=n=>n.toLocaleString(ui('tr-TR','en-US'));
 const kind=id=>typeof id==='string'?ui('Klasör','Folder'):kinds[nodes[id].kind]||nodes[id].kind;
 const loc=(i,line=nodes[i].line)=>m.path(i)+' · '+line;

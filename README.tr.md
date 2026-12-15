@@ -102,6 +102,8 @@ Flutter algılamasını gerektiğinde `--flutter` veya `--no-flutter` ile deği�
 
 ## İlk tur
 
+Sınıfın etki analizinde `read<Cart>()` ve `Builder<Cart>` gibi açık tür argümanları da görünür. Bu bağlar bir metodun çağrıldığını göstermez.
+
 Demoda `BookCubit.load` ara. **Akışlar → Keşfet** ile dalları incele. **Hedef seç** ile `ReadingList.save` metoduna giden yolu bul. **Akışı oynat** servis isteğinin olası adımlarını gösterir. **Etki analizi** seçimi kullanan tanımları bulur. **Mimari** dosyaları ve bağımlılıkları, **Ekranlar** olası ekran bağlantılarını gösterir.
 
 **EN / TR** geçişi sekmeyi, aramayı ve seçimi korur. Sayfa yenilendiği için devam eden keşif ve oynatma kapanır.
