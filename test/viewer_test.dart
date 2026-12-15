@@ -85,6 +85,19 @@ void main() {
     },
   );
 
+  test('bookshop lessons are opt-in and bundled without local paths', () async {
+    final example = Directory(p.join((await atlasRoot()).path, 'example'));
+    final graph = await scan(example, flutter: true);
+    final normal = await renderMap(graph, 'atlas_bookshop', 'tr');
+    expect(normal, isNot(contains('bookshopTour')));
+    final demo = await renderMap(graph, 'atlas_bookshop', 'en', demo: true);
+    expect(demo, contains('bookshopTour'));
+    expect(demo, contains('First tour'));
+    expect(demo, contains('İlk tur'));
+    expect(demo, isNot(contains(example.path)));
+    expect(demo, isNot(contains('__APP__')));
+  });
+
   test('updates only DartAtlas maps', () {
     final out = File(p.join(root.path, 'report.html'));
     writeMap(out, '$signature A');

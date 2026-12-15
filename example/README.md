@@ -1,12 +1,14 @@
 # Bookshop demo
 
+[First tour with screenshots](../docs/first-tour.md) · [Türkçe ilk tur](../docs/first-tour.tr.md)
+
 Run `dartatlas --demo --lang en` from any directory. To keep saved paths available across runs, generate the map at a stable location and open it in the same browser profile.
 
 ```sh
 dartatlas --demo --lang en --no-open -o bookshop.html
 ```
 
-Open `bookshop.html` and try these walkthroughs.
+Open `bookshop.html` and choose **First tour** for five stops on the map. You can leave at any time and try the exercises below.
 
 ## Data journey
 
@@ -30,3 +32,7 @@ In **Screens → BookPage → Screen contents**, search for `onPressed`. Play th
 In Architecture, find `BookCubit.load` and choose **Set start**. Find `ReadingList.save` and choose **Set end**. The path goes through `BookCubit.remember`. Return to the start. Under **Flows**, follow the two branches to the catalog and the reading list. Play the seven-step request and inspect the dashed default bindings. Then select `ReadingList.save` and inspect **Impact analysis**.
 
 The example uses synthetic Dart types and a no-op transport. It requires no Flutter SDK, credentials or network connection. The demo explicitly enables Flutter pattern detection. To run the example as an ordinary Dart program, use `dart run bin/main.dart` inside this folder.
+
+## Refresh the downloadable example
+
+From the repository root, run `dart bin/dartatlas.dart --demo --lang en --no-open --output docs/bookshop.html`. Use the bundled fictional example without editor paths or Git metadata. Check both tours after regenerating the file. Keep maps of real projects out of this directory.

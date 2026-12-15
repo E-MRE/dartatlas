@@ -65,6 +65,7 @@ Future<String> renderMap(
   Row graph,
   String name,
   String language, {
+  bool demo = false,
   Set<String>? changed,
   String? editorRoot,
 }) async {
@@ -86,6 +87,7 @@ Future<String> renderMap(
       'explore',
       'values',
       'app',
+      if (demo) 'bookshop',
     ])
       asset('$part.js'),
   ].join('\n');

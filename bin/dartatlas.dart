@@ -149,6 +149,7 @@ Future<void> generate(List<String> args) async {
       graph,
       name,
       lang,
+      demo: demo,
       changed: changed,
       editorRoot: config.flag('vscode') ? root.absolute.uri.toString() : null,
     ),

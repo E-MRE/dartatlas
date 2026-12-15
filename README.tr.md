@@ -2,7 +2,17 @@
 
 > Bugün anlamak için saatlerini harcadığın bir kod akışını, altı ay sonra birkaç saniyede hatırlayabilmek.
 
-DartAtlas, Dart ve Flutter projelerini tek bir çevrimdışı HTML haritasına dönüştürür. Geliştirme sürümünü kullanmak için Dart 3.11 veya üzeri bir Dart 3 sürümü ve güncel bir tarayıcı yeterli.
+DartAtlas, Dart ve Flutter projelerini tek bir çevrimdışı HTML haritasına dönüştürür. Harita oluşturmak için Dart 3.11 veya üzeri bir Dart 3 sürümü ve güncel bir tarayıcı yeterli.
+
+## DartAtlas’ı kurmadan dene
+
+**Kitap kaydetme işlemini değiştirirsen hangi ekranları test edersin?** Kitapçı turunda Mimari, Ekranlar, Akışlar, Veri yolculuğu ve Etki analizi ile bu soruyu adım adım çöz. Her durakta haritanın ilgili kısmı açılır.
+
+[Resimli proje turu](docs/first-tour.tr.md) · [Etkileşimli demoyu indir](https://github.com/E-MRE/dartatlas/raw/refs/heads/main/docs/bookshop.html)
+
+İndirdiğin HTML dosyasını tarayıcıda aç. **TR** düğmesine basıp **İlk tur**’u seç. DartAtlas kuruluysa `dartatlas --demo` komutuyla da aynı turu açabilirsin.
+
+[![Üçüncü durakta kitap yükleme işleminin fetch ve remember dalları görünüyor.](docs/step3-tr.png)](docs/first-tour.tr.md)
 
 ## Bir kez kur
 

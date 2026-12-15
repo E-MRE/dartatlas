@@ -6,6 +6,16 @@ Explore a Dart or Flutter package as a single offline HTML map. Find callers, co
 
 [Türkçe kullanım](README.tr.md) · [Sample bookshop](example/README.md) · [MIT license](LICENSE)
 
+## New to DartAtlas?
+
+**You’re changing how a book gets saved. Which screens need a test?** Follow the bookshop example through Architecture, Screens, Flows, Data journey and Impact analysis. Each stop opens a working map and gives you a question to answer.
+
+[Start the illustrated tour](docs/first-tour.md) · [Türkçe tur](docs/first-tour.tr.md) · [Download the interactive demo](https://github.com/E-MRE/dartatlas/raw/refs/heads/main/docs/bookshop.html)
+
+Open the downloaded HTML file in a browser and choose **First tour**. No setup or account is needed to run the file. Already installed? Run `dartatlas --demo --lang en`.
+
+[![The third stop asks what loading a book triggers. The map branches to fetch and remember.](docs/step3-en.png)](docs/first-tour.md)
+
 ## Install from a local checkout
 
 This development release is distributed from source. Use Dart 3.11 or newer in the Dart 3 series. From the DartAtlas directory run
