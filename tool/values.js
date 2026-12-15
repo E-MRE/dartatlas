@@ -2,7 +2,7 @@
 // upstream reverses those operations. A query can start inside any function.
 function valueGraph({points,links},allowed=()=>true){
   const incoming=Map.groupBy(links,e=>e[1]),outgoing=Map.groupBy(links,e=>e[0]);
-  const possible=new Set(['state','callback','implementation','external','condition','property','mutation','read','store','request','merge']);
+  const possible=new Set(['element','state','callback','implementation','external','condition','property','mutation','read','store','request','merge']);
   // Keep constructor field identity through whole-object forwarding.
   // Reading a sibling property cannot consume this particular member.
   const stored=id=>outgoing.get(id)?.find(e=>e[2]==='store')?.[1];
@@ -43,6 +43,13 @@ function valueGraph({points,links},allowed=()=>true){
     }
     return options;
   }
+  // Apply the same source filters and field boundaries as the traversal.
+  function direction(id,preferred=false){
+    if(!allowed(points[id][0]))return null;
+    const start={id,stack:[]};
+    if(choices(start,preferred).length)return preferred;
+    return choices(start,!preferred).length?!preferred:null;
+  }
   function paths(prefix,back){
     const queue=[prefix],ends=[],seen=new Set();
     let truncated=false;
@@ -70,19 +77,28 @@ function valueGraph({points,links},allowed=()=>true){
         }
       }
     }
+    // A very wide graph can hit the queue limit before reaching any leaf.
+    if(truncated&&!ends.length){
+      for(const path of queue.slice(1,161))ends.push({path,stop:'limit'});
+    }
     const rank=x=>['api','json','sink'].includes(points[x.path.at(-1).id][2])?0:
       x.path.some(s=>['api','json'].includes(points[s.id][2]))?1:x.stop?3:2;
     ends.sort((a,b)=>rank(a)-rank(b)||a.path.length-b.path.length);
     return {ends,truncated};
   }
-  return {choices,paths};
+  return {choices,paths,direction};
 }
 
 // Human labels are search aliases only. Identity always comes from the snapshot.
 function journeyWords(raw,tr){
   const words=raw.replace(/^_+|(?:Controller)?\.text$|(?:Page|Screen)$/g,'')
     .replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/[_.]+/g,' ').trim();
-  const terms={login:'Giriş',phone:'Telefon',password:'Şifre',email:'E-posta',customer:'Müşteri',
+  const phrases={'my sales':'Satışlarım','initial order amount':'Başlangıçtaki sipariş tutarı',
+    'initial order date':'Başlangıçtaki sipariş tarihi','initial name surname':'Başlangıçtaki ad soyad',
+    'order amount':'Sipariş tutarı','order date':'Sipariş tarihi','filtered orders':'Filtrelenmiş siparişler',
+    'find order':'Bulunan sipariş','name surname':'Ad soyad'};
+  if(tr&&Object.hasOwn(phrases,words.toLowerCase()))return phrases[words.toLowerCase()];
+  const terms={orders:'Siparişler',login:'Giriş',phone:'Telefon',password:'Şifre',email:'E-posta',customer:'Müşteri',
     product:'Ürün',stock:'Stok',basket:'Sepet',cart:'Sepet',sale:'Satış',sales:'Satışlar',
     amount:'Tutar',total:'Toplam',price:'Fiyat',payment:'Ödeme',payments:'Ödemeler',discount:'İndirim',
     barcode:'Barkod',camera:'Kamera',reader:'Okuyucu',name:'Ad',username:'Kullanıcı adı',
@@ -106,7 +122,10 @@ function journeyGroups(paths,points,back){
     groups.get(key).paths.push(x);
   }
   const order=['api','json','sink','source','other','partial'];
+  // Prefer a resolved consumer over an unresolved callback slot.
+  const unresolved=g=>g.type==='other'&&points[g.last][2]==='callback'?1:0;
   return [...groups.values()].sort((a,b)=>order.indexOf(a.type)-order.indexOf(b.type)||
+    unresolved(a)-unresolved(b)||
     a.paths[0].path.length-b.paths[0].path.length);
 }
 
@@ -135,7 +154,7 @@ function valueWorkspace(snapshot){
     property:ui('Özellik','Property'),object:ui('Nesne','Object'),call:ui('Çağrı sonucu','Call result'),
     condition:ui('Koşul','Condition'),operation:ui('Dönüşüm','Transform'),collection:ui('Koleksiyon','Collection'),
     api:ui('İstek adayı','Request candidate'),json:ui('JSON alanı','JSON key'),sink:ui('Yazma','Write')};
-  const roles={state:ui('Olası State aktarımı','Possible state binding'),display:ui('Widget metni','Widget text'),assign:ui('Atama','Assignment'),store:ui('Alana aktarım','Field binding'),read:ui('Alan okuma','Field read'),
+  const roles={element:ui('Listeden öğe','Collection element'),state:ui('Olası State aktarımı','Possible state binding'),display:ui('Widget metni','Widget text'),assign:ui('Atama','Assignment'),store:ui('Alana aktarım','Field binding'),read:ui('Alan okuma','Field read'),
     argument:ui('Argüman','Argument'),callback:ui('Olası callback','Possible callback'),implementation:ui('Olası uygulama','Possible implementation'),
     return:ui('Dönüş','Return'),result:ui('Çağrıya dönüş','Call result'),transform:ui('İşlem','Operation'),
     interpolate:ui('Metin birleştirme','Interpolation'),condition:ui('Koşullu dal','Conditional branch'),
@@ -157,7 +176,7 @@ function valueWorkspace(snapshot){
     search.value='';search.placeholder=hint();search.setAttribute('aria-label',hint());draw();
     body.scrollTop=0;
   }
-  function pick(id){chosen=scope;prefix=[root(id)];reset()}
+  function pick(id){chosen=scope;prefix=[root(id)];back=graph.direction(id,back)??back;reset()}
   function choose(q){
     const line=el('div',null,'vBar');
     line.append(el('b',scope==null?ui('Tüm proje','Whole project'):name(scope)));
@@ -288,7 +307,7 @@ function valueWorkspace(snapshot){
   modes.append(guided,advanced);
   $('#valueClose').before(modes);
   let guide=true,selectedPage=null,chosen=null,query='',showAll=false,active=0,variant=0;
-  let journey,preferred,allValues=false;
+  let journey,preferred,allValues=false,unfiltered;
   const cache=new Map(),searchIndex=[];
   function mode(flag){
     guide=flag;
@@ -380,11 +399,25 @@ function valueWorkspace(snapshot){
     const named=ids.filter(i=>textInput(i)&&!/^_?controller[.]text$/i.test(points[i][1]));
     const inputs=global?[]:named.length?named:ids.filter(textInput);
     function valueButton(i,detail,action){
-      const b=btn('',()=>{chosen=current;prefix=[root(i)];back=false;mode(true);focusPanel()},'jValue');
+      let direction=graph.direction(i);
+      const needsTests=direction===null&&!tests;
+      if(needsTests){
+        unfiltered??=valueGraph(snapshot);
+        direction=unfiltered.direction(i);
+      }
+      const b=btn('',()=>{
+        if(needsTests)tests=true;
+        chosen=current;prefix=[root(i)];back=direction;mode(true);focusPanel();
+      },'jValue');
+      if(direction===null){
+        b.disabled=true;
+        action=ui('Bağlantı yok','No links');
+      }else if(needsTests)action=ui('Testleri dahil et','Include tests');
+      else if(direction)action=ui('Kaynağı izle','Trace source');
       const desc=el('span');
       desc.append(el('b',titleFor(i)),el('small',display(i)+detail));
       if(textInput(i))b.append(icon('field'));
-      b.append(desc,el('span',action+' →'));
+      b.append(desc,el('span',action+(b.disabled?'':' →')));
       return b;
     }
     const group=(heading,items)=>{
@@ -470,8 +503,10 @@ function valueWorkspace(snapshot){
       const [owner,x,k]=points[step.id];
       const action=transforms.get(x);
       let key,caption,detail=x;
-      if(k==='call'&&action){key=x;caption=action}
-      else if(k==='parameter'&&x!==points[first][1]&&!/^(context|value|input|data|request|state|json|key)$/.test(x)&&words(x)!==titleFor(first)){
+      if(step.edge?.[2]==='element'){
+        key='element';caption=back?ui('Öğenin geldiği koleksiyon','Collection containing the item'):ui('Listeden bir öğe alınabilir','An item may be read from the list');
+      }else if(k==='call'&&action){key=x;caption=action}
+      else if(k==='parameter'&&x!==points[first][1]&&!/^(this|context|value|input|data|request|state|json|key)$/.test(x)&&words(x)!==titleFor(first)){
         key='param'+x;caption=ui('Bu adla aktarılır','Passed under this name');detail=name(owner);
       }else if(k==='operation'&&x!=='String'){key='op'+x;caption=ui('İşleme girer','Used in an operation');detail=name(owner)}
       else if(k==='object'){key='object';caption=ui('Bir nesnede taşınır','Carried in an object');detail=name(owner)}
@@ -487,6 +522,7 @@ function valueWorkspace(snapshot){
   }
   function report(){
     const id=prefix[0].id;
+    back=graph.direction(id,back)??back;
     if(journey?.id!==id||journey.back!==back||journey.tests!==tests){
       const {ends,truncated}=graph.paths([root(id)],back);
       journey={id,back,tests,truncated,groups:journeyGroups(ends,points,back)};
@@ -498,14 +534,20 @@ function valueWorkspace(snapshot){
       prefix=[];scope=chosen;selectedPage=navigation.page(chosen)?.page??null;mode(true);focusPanel();
     },'jBack'));
     const dirs=el('div',null,'jTabs');
+    const oneWay=graph.direction(id,!back)===back;
     for(const flag of [false,true]){
       const b=btn(flag?ui('Nereden geliyor?','Where from?'):ui('Nereye gidiyor?','Where to?'),()=>{
         back=flag;draw();body.scrollTop=0;
       });
-      b.setAttribute('aria-pressed',back===flag);dirs.append(b);
+      b.setAttribute('aria-pressed',back===flag);
+      b.disabled=oneWay&&flag!==back;
+      dirs.append(b);
     }
     intro.append(dirs,el('h3',(chosen!=null&&navigation.page(chosen)?pageName(navigation.page(chosen).page)+'  /  ':'')+titleFor(id)));
     intro.append(sourceInfo(ui('Kaynak konumu','Source location'),display(id)+' · '+place(id)));
+    if(oneWay)intro.append(el('small',back?
+      ui('Sonraki kullanım bulunamadı. Değerin geldiği yerleri görüyorsun.','No later use found. Showing where the value came from.'):
+      ui('Önceki kaynak bulunamadı. Değerin kullanıldığı yerleri görüyorsun.','No earlier source found. Showing where the value is used.')));
     body.append(intro);
     if(!groups.length){
       body.append(el('p',ui('Bu yönde bir bağlantı bulunamadı. Diğer yönü veya başka bir değeri dene.','No link found in this direction. Try the other direction or another value.')));
@@ -545,8 +587,13 @@ function valueWorkspace(snapshot){
         ui(source+' bilgisi '+part+' yer alabilir.',source+' may appear '+part+'.');
     }else if(kind==='json')sentence=ui(source+' bilgisi “'+field+'” adıyla eşleşiyor.',source+' maps to the field “'+field+'”.');
     else if(kind==='sink')sentence=field==='Text'?ui('Bu değer ekranda gösterilebilir.','This value may appear on screen.'):ui('Bu değer bir yazma işlemine ulaşabilir.','This value may reach a write operation.');
+    else if(kind==='object'&&item.path.some(s=>s.edge?.[2]==='element'))
+      sentence=ui('Listeden seçilen bir öğe burada kullanılabilir.','An item from the list may be used here.');
+    else if(kind==='callback')sentence=ui('Değer bir işleve aktarılıyor. Sonraki adım çözülemedi.','The value is passed to a function. The next step is unresolved.');
     const summary=el('div',null,'jAnswer');
     summary.append(icon(group.type),el('h3',sentence),el('small',kind==='api'&&endpoint?endpoint:display(group.last)+' · '+name(owner)));
+    if(item.path.some(s=>inTest(points[s.id][0])||(s.edge&&inTest(s.edge[3]))))
+      summary.prepend(el('b',ui('Test kodu','Test code')));
     right.append(up,summary);
     if(group.paths.length>1){
       const options=el('div',null,'jVariants');
@@ -588,6 +635,16 @@ function valueWorkspace(snapshot){
     body.classList.toggle('jChosen',!!prefix.length);
     if(guide){
       body.replaceChildren();
+      if(tests){
+        const bar=el('div',null,'vBar');
+        bar.append(btn(ui('Testler dahil · Hariç tut','Tests included · Exclude'),()=>{
+          tests=false;
+          if(prefix.length&&graph.direction(prefix[0].id)===null)prefix=[];
+          if(scope!=null&&inTest(scope))scope=selectedPage=null;
+          mode(true);
+        }));
+        body.append(bar);
+      }
       search.placeholder=ui('Ekran veya değer ara','Search screens or values');
       search.setAttribute('aria-label',search.placeholder);
       byOwner??=Map.groupBy(points.keys(),i=>points[i][0]);

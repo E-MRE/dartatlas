@@ -76,3 +76,27 @@ test('group by destination identity, retain variants, and separate truncated pat
   assert.equal(journeyGroups(items,points,true)[0].type,'source');
   assert.equal(journeyGroups([{path:[{id:0}]}],points,true).length,0);
 });
+
+test('open a supported direction, keeping user preference when both exist',()=>{
+  const points=[0,1,2,3].map(i=>[i,'item','local',1]);
+  const links=[[0,1,'assign',0],[1,2,'assign',1],[3,0,'assign',3]];
+  const graph=valueGraph({points,links},i=>i!==3);
+  assert.equal(graph.direction(0,true),false);
+  assert.equal(graph.direction(1),false);
+  assert.equal(graph.direction(1,true),true);
+  assert.equal(graph.direction(2),true);
+  assert.equal(graph.direction(3),null);
+});
+test('very broad searches preserve evidence without inventing a destination',()=>{
+  const points=Array.from({length:3002},()=>[0,'item','local',1]);
+  const links=points.slice(1).map((_,i)=>[0,i+1,'assign',0]);
+  const {ends,truncated}=valueGraph({points,links}).paths([{id:0,stack:[]}],false);
+  assert.ok(truncated);
+  assert.ok(ends.length>0&&ends.length<=160);
+  assert.ok(ends.every(x=>x.stop==='limit'&&x.path.length===2));
+});
+test('show a resolved use before a callback with an unknown target',()=>{
+  const points=[[0,'orders','parameter'],[1,'condition','callback'],[2,'view','object']];
+  const paths=[{path:[{id:0},{id:1}]},{path:[{id:0},{id:1},{id:2}]}];
+  assert.deepEqual(Array.from(journeyGroups(paths,points,false),g=>g.last),[2,1]);
+});

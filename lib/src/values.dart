@@ -123,7 +123,15 @@ extension _ValueVisitor on _Visitor {
   // Conditional writes are conservative joins rather than kills.
   (String, String)? assignment(AssignmentExpression n) {
     final left = n.leftHandSide;
-    final id = reference(left);
+    // Assignment targets may only have a write element, not a read element.
+    final write = n.writeElement;
+    final id =
+        g.id(
+          write is PropertyAccessorElement && write.isOriginVariable
+              ? write.variable
+              : write,
+        ) ??
+        reference(left);
     if (id == null) return null;
     final plain = n.operator.lexeme == '=';
     if (left is SimpleIdentifier &&
@@ -171,6 +179,10 @@ extension _ValueVisitor on _Visitor {
     if (v is PostfixExpression && v.operator.lexeme == '!')
       return value(v.operand);
     if (v is SimpleIdentifier) return symbol(v.element);
+    if (v is ThisExpression &&
+        g.nodes[g.nodes[owner]?['parent']]?['kind'] == 'extension') {
+      return point('receiver:$owner', 'this', 'parameter', v);
+    }
     final key = site(v);
     if (v is PrefixedIdentifier || v is PropertyAccess) {
       final prop = v is PrefixedIdentifier
@@ -208,6 +220,13 @@ extension _ValueVisitor on _Visitor {
           fn is ExecutableElement &&
           fn is! PropertyAccessorElement) {
         link('return:$id', dest, 'result', v, -frame(v));
+        // Only a consumed receiver has a slot. Keep the call frame when
+        // following an extension from the receiver to its returned element.
+        if (v is MethodInvocation &&
+            fn.enclosingElement is ExtensionElement &&
+            !fn.isStatic) {
+          feed(v.realTarget, 'receiver:$id', 'argument', frame(v));
+        }
       } else if (v is MethodInvocation && v.realTarget != null) {
         feed(v.realTarget, dest, 'external');
       }

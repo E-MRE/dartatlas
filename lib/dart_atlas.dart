@@ -261,6 +261,17 @@ class _Visitor extends RecursiveAstVisitor<void> {
   }
 
   @override
+  void visitForEachPartsWithDeclaration(ForEachPartsWithDeclaration n) {
+    final variable = n.loopVariable.declaredFragment?.element;
+    final id = g.id(variable);
+    if (id != null && variable != null) {
+      point(id, variable.displayName, 'local', n.loopVariable);
+      feed(n.iterable, id, 'element');
+    }
+    super.visitForEachPartsWithDeclaration(n);
+  }
+
+  @override
   void visitArgumentList(ArgumentList n) {
     arguments(n);
     super.visitArgumentList(n);

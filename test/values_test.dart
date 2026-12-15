@@ -100,4 +100,52 @@ void render(String initial,String replacement){
       ]);
     },
   );
+
+  test(
+    'tracks field writes and elements returned through an iterable extension',
+    () async {
+      final dir = Directory.systemTemp.createTempSync('atlas_orders_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      File('${dir.path}/pubspec.yaml').writeAsStringSync('name: orders_app\n');
+      Directory('${dir.path}/lib').createSync();
+      File('${dir.path}/lib/page.dart').writeAsStringSync(r'''
+extension Pick<T> on Iterable<T>? {
+  T? choose(bool Function(T) accept) {
+    for (final item in this!) {
+      if (accept(item)) return item;
+    }
+    return null;
+  }
+  int constant() => 42;
+}
+class Order { final int amount; Order(this.amount); }
+class Page {
+  int? initial;
+  void setup(Order source) { initial = source.amount; }
+  Order? lookup(List<Order> orders) {
+    final found = orders.choose((e) => e.amount == initial);
+    final unrelated = orders.constant();
+    return found;
+  }
+}
+''');
+      final graph = await scan(dir);
+      final points = graph['values']['points'] as List;
+      final links = graph['values']['links'] as List;
+      final edges = [
+        for (final e in links) '${points[e[0]][1]} > ${points[e[1]][1]}',
+      ];
+      expect(edges, contains('source.amount > initial'));
+      expect(
+        edges,
+        containsAll([
+          'orders > this',
+          'this > item',
+          'item > choose',
+          'choose > found',
+        ]),
+      );
+      expect(edges, isNot(contains('orders > constant')));
+    },
+  );
 }

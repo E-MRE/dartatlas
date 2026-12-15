@@ -77,6 +77,8 @@ Open the generated HTML in a modern browser with Map.groupBy and CSS zoom. Selec
 3. **Play path** opens the map. **Code steps** opens the full evidence for the selected path. In **Code view**, filter by API, JSON or Writes and follow branches with **Choose next step**.
 4. In **Code view**, use **Choose value** and **Search whole project** if needed. Search for `BookCubit.load isbn`, select the parameter and choose **Where from?** to trace it back to the original field. Toggle **Tests** to include scanned tests.
 
+When a value can only be traced upstream, the guide offers **Trace source** and opens that direction. Directions with no evidence are disabled. A collection element is a possible match. The specific record depends on runtime data.
+
 The analyzer connects assignments, arguments, returns, fields and transformations. Flutter scans also look for callback bindings and typed Bloc state consumers. Dashed links are inferred. Different instances of the same type, dynamic dispatch, conditions and repeated writes can yield extra or missing paths. Automatic search is bounded to 24 additional steps and a limited number of branches. Choose an intermediate step to continue. An empty result cannot rule out a flow.
 
 The app never runs during analysis. Maps contain identifiers, paths and some literal JSON keys from `toJson` and `fromJson`. Keep private maps local. Regenerate older snapshots to enable this view.

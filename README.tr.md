@@ -59,6 +59,8 @@ Haritayı aynı konumda yeniden üretip sayfayı yenilediğinde her kayıt günc
 3. **Yolu oynat** ile haritada ilerle. **Kod adımları** aynı yolun bütün satırlarını açar. **Teknik görünüm** içinde API, JSON ve Yazma filtrelerini kullanabilir, **Sonraki adımı seç** ile dalları tek tek izleyebilirsin.
 4. **Teknik görünüm** içinde **Değer seç** ile geri dön. Gerekirse **Tüm projede ara** ile kapsamı genişlet. `BookCubit.load isbn` ara, parametreyi seç ve **Nereden geliyor?** ile ilk alana kadar geri git. **Testler** taranmış test dosyalarını dahil eder.
 
+Rehber, değer yalnızca geriye izlenebiliyorsa **Kaynağı izle** seçeneğini gösterir ve kaynağı açar. Bağlantı bulunamayan yön devre dışı kalır. Listeden bir öğeye geçiş olası bir eşleşmedir. Hangi kaydın seçildiği çalışma anında belirlenir.
+
 DartAtlas atama, argüman, dönüş, nesne alanı ve dönüşüm bağlantılarını çözümler. Flutter taramasında callback ve türü belirlenebilen Bloc bağlantılarını da arar. Kesikli bağlantılar olasılık belirtir. Aynı türün farklı örnekleri, dinamik çağrılar, koşullar ve tekrarlanan yazmalar eksik veya fazladan yollar üretebilir. Otomatik arama en fazla 24 adım ilerler. Sınıra ulaşırsan bir ara adımı seçerek devam et. Sonuç bulunmaması veri akışının imkânsız olduğunu kanıtlamaz.
 
 Uygulama çalıştırılmaz. Harita kaynak tanımlayıcılarını, dosya yollarını ve `toJson` ile `fromJson` içindeki bazı sabit JSON anahtarlarını içerir. Özel haritaları paylaşma. Önceki taramaları bu özellikle kullanmak için haritayı yeniden üret.
