@@ -1,3 +1,8 @@
+## 0.1.1
+
+- Support `analyzer` 14 (`^14.0.0`) while keeping Dart 3.11+ compatibility.
+- Adopt `package:lints/recommended.yaml` and resolve static analysis lints.
+
 ## 0.1.0
 
 - Install the CLI with `dart pub global activate dart_atlas` and run `dartatlas --demo` without a local checkout.

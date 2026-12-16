@@ -70,18 +70,20 @@ Future<void> generate(List<String> args) async {
   final lang = config.option('lang')!;
   String msg(String tr, String en) => lang == 'en' ? en : tr;
   final demo = config.flag('demo');
-  if (config.rest.length > 1 || (demo && config.rest.isNotEmpty))
+  if (config.rest.length > 1 || (demo && config.rest.isNotEmpty)) {
     throw FormatException('dartatlas [directory] [options]');
+  }
   final root = demo
       ? Directory(p.join((await atlasRoot()).path, 'example'))
       : findRoot(Directory(config.rest.firstOrNull ?? '.'));
-  if (root == null)
+  if (root == null) {
     throw FormatException(
       msg(
         'Bu dizinde veya üst dizinlerde pubspec.yaml bulunamadı.',
         'No pubspec.yaml in this directory or its parents.',
       ),
     );
+  }
   final spec = manifest(root);
   final name = spec['name']?.toString() ?? p.basename(root.path);
   final flutter = (config['flutter'] as bool?) ?? (demo || usesFlutter(spec));
@@ -91,10 +93,11 @@ Future<void> generate(List<String> args) async {
       ? 'Flutter'
       : 'Dart';
   final dest = config.option('output');
-  if (dest != null && p.extension(dest).toLowerCase() != '.html')
+  if (dest != null && p.extension(dest).toLowerCase() != '.html') {
     throw FormatException(
       msg('Çıktı .html uzantılı olmalı.', 'Output must end in .html.'),
     );
+  }
   stderr.writeln('[1/3] $name · $sdk · ${root.path}');
   final tool = Directory(p.join(root.path, '.dart_tool'));
   if (!demo &&
@@ -181,8 +184,9 @@ Future<void> main(List<String> args) async {
           .skip(1)
           .where((s) => s != '--no-tests' && s != '--flutter')
           .toList();
-      if (paths.length > 1 || paths.any((p) => p.startsWith('-')))
+      if (paths.length > 1 || paths.any((p) => p.startsWith('-'))) {
         throw FormatException(usage);
+      }
       final graph = await scan(
         Directory(paths.firstOrNull ?? '.'),
         flutter: args.contains('--flutter'),
@@ -203,8 +207,9 @@ Future<void> main(List<String> args) async {
       if (graph is! Row ||
           graph['schema'] != 'dart_atlas/1' ||
           graph['nodes'] is! List ||
-          graph['edges'] is! List)
+          graph['edges'] is! List) {
         throw FormatException('Expected a dart_atlas/1 snapshot');
+      }
       stdout.writeln(
         encode(
           args.first == 'impact'

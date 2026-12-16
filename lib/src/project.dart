@@ -20,14 +20,16 @@ YamlMap manifest(Directory root) {
 
 bool usesFlutter(YamlMap spec) {
   final env = spec['environment'];
-  if (spec['flutter'] is Map || (env is Map && env.containsKey('flutter')))
+  if (spec['flutter'] is Map || (env is Map && env.containsKey('flutter'))) {
     return true;
+  }
   for (final key in ['dependencies', 'dev_dependencies']) {
     final deps = spec[key];
     if (deps is Map &&
         (deps.containsKey('flutter') ||
-            deps.values.any((v) => v is Map && v['sdk'] == 'flutter')))
+            deps.values.any((v) => v is Map && v['sdk'] == 'flutter'))) {
       return true;
+    }
   }
   return false;
 }

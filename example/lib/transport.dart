@@ -1,4 +1,5 @@
 // Minimal stand-ins for a service registry and an HTTP client. No I/O.
+// ignore: constant_identifier_names
 enum RequestType { GET }
 
 class Registry {
