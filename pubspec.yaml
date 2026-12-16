@@ -1,6 +1,6 @@
 name: dart_atlas
 description: Map Dart and Flutter projects offline. Trace calls and data flow, explore screen navigation, and find code affected by a change.
-version: 0.1.0
+version: 0.1.1
 repository: https://github.com/E-MRE/dartatlas
 homepage: https://dartatlas.web.app/
 documentation: https://github.com/E-MRE/dartatlas/blob/main/docs/first-tour.md
