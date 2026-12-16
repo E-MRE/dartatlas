@@ -43,8 +43,9 @@ class _Values {
       if (!slots.containsKey(a) ||
           !slots.containsKey(b) ||
           !nodes.containsKey(owner) ||
-          a == b)
+          a == b) {
         continue;
+      }
       edges.add([index(a), index(b), k, owner, line, if (token != 0) token]);
     }
     return {'points': points, 'links': edges};
@@ -62,14 +63,16 @@ extension _ValueVisitor on _Visitor {
   }
 
   void link(String? a, String? b, String kind, AstNode at, [int token = 0]) {
-    if (a != null && b != null && a != b)
+    if (a != null && b != null && a != b) {
       values.links.add((a, b, kind, owner, line(at), token));
+    }
   }
 
   String? symbol(Element? e) {
     if (e is PropertyAccessorElement) {
-      if (!e.isOriginVariable)
+      if (!e.isOriginVariable) {
         return g.id(e) == null ? null : 'return:${g.id(e)}';
+      }
       e = e.variable;
     }
     if (e is! VariableElement) return null;
@@ -82,8 +85,9 @@ extension _ValueVisitor on _Visitor {
       point(owner, e.displayName, e is FieldElement ? 'field' : 'variable', n);
     }
     if (e is! ExecutableElement) return;
-    if (e.returnType is! VoidType)
-      point('return:$owner', e.displayName, 'return', n);
+    if (e.returnType is! VoidType) {
+      point('return:$owner', _displayName(e), 'return', n);
+    }
     for (final p in e.formalParameters) {
       final id = g.id(p);
       if (id == null) continue;
@@ -158,8 +162,9 @@ extension _ValueVisitor on _Visitor {
     if (v == null) return;
     final body = v.thisOrAncestorOfType<FunctionBody>();
     if (body?.parent is FunctionExpression &&
-        body!.parent!.parent is! FunctionDeclaration)
+        body!.parent!.parent is! FunctionDeclaration) {
       return;
+    }
     feed(v, 'return:$owner', 'return');
   }
 
@@ -176,8 +181,9 @@ extension _ValueVisitor on _Visitor {
     if (v is ParenthesizedExpression) return value(v.expression);
     if (v is AwaitExpression) return value(v.expression);
     if (v is AsExpression) return value(v.expression);
-    if (v is PostfixExpression && v.operator.lexeme == '!')
+    if (v is PostfixExpression && v.operator.lexeme == '!') {
       return value(v.operand);
+    }
     if (v is SimpleIdentifier) return symbol(v.element);
     if (v is ThisExpression &&
         g.nodes[g.nodes[owner]?['parent']]?['kind'] == 'extension') {
@@ -207,8 +213,9 @@ extension _ValueVisitor on _Visitor {
       if (name == null) return null;
       final slot = point('new:$key', name, 'object', v);
       final ctor = v.constructorName.element;
-      if (ctor != null && ctor.isFactory)
+      if (ctor != null && ctor.isFactory) {
         link('return:${g.id(ctor)}', slot, 'result', v, -frame(v));
+      }
       return slot;
     }
     if (v is MethodInvocation || v is FunctionExpressionInvocation) {
@@ -305,13 +312,14 @@ extension _ValueVisitor on _Visitor {
     final call = list.parent;
     if (call is! InstanceCreationExpression &&
         call is! MethodInvocation &&
-        call is! FunctionExpressionInvocation)
+        call is! FunctionExpressionInvocation) {
       return;
+    }
     final creation = call is InstanceCreationExpression;
     final args = list.arguments;
     final endpoint = args
-        .whereType<NamedExpression>()
-        .where((a) => a.name.label.name == 'endpoint')
+        .whereType<NamedArgument>()
+        .where((a) => a.name.lexeme == 'endpoint')
         .firstOrNull;
     String? field;
     if (call is MethodInvocation) {
@@ -322,10 +330,10 @@ extension _ValueVisitor on _Visitor {
       field = reference(call.function);
     }
     for (final (i, arg) in args.indexed) {
-      final v = arg is NamedExpression ? arg.expression : arg;
+      final v = arg.argumentExpression;
       final p = arg.correspondingParameter;
       final target = g.id(p);
-      final label = arg is NamedExpression ? arg.name.label.name : '$i';
+      final label = arg is NamedArgument ? arg.name.lexeme : '$i';
       final handler = switch (v) {
         FunctionExpression() => v.declaredFragment?.element,
         Identifier() => v.element,
@@ -336,12 +344,13 @@ extension _ValueVisitor on _Visitor {
           handler is ExecutableElement &&
           handler is! PropertyAccessorElement) {
         final key = g.id(p.field);
-        if (key != null)
+        if (key != null) {
           for (final (j, a) in handler.formalParameters.indexed) {
             final dest = g.id(a);
             if (dest == null) continue;
-            if (v is FunctionExpression)
+            if (v is FunctionExpression) {
               point(dest, a.displayName, 'callback', v);
+            }
             values.callbacks.add((
               key,
               a.isNamed ? a.displayName : '$j',
@@ -350,6 +359,7 @@ extension _ValueVisitor on _Visitor {
               line(v),
             ));
           }
+        }
       }
       if (g.flutter &&
           call is InstanceCreationExpression &&
@@ -368,8 +378,9 @@ extension _ValueVisitor on _Visitor {
           final bloc = g.id(type.typeArguments.first.element);
           final dest = g.id(params.last);
           if (bloc != null && dest != null) {
-            if (v is FunctionExpression)
+            if (v is FunctionExpression) {
               point(dest, params.last.displayName, 'state', v);
+            }
             values.receivers.add((bloc, dest, owner, line(v)));
           }
         }

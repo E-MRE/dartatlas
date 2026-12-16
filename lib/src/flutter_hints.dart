@@ -41,16 +41,18 @@ extension _FlutterHints on _Visitor {
     if (value == null ||
         !value.contains('/') ||
         value.contains('//') ||
-        !RegExp(r'^/?[a-zA-Z0-9_./{}-]+$').hasMatch(value))
+        !RegExp(r'^/?[a-zA-Z0-9_./{}-]+$').hasMatch(value)) {
       return null;
+    }
     return value.startsWith('/') ? value : '/$value';
   }
 
   void capturePath(Expression? v) {
     if (v == null ||
         !(g.nodes[g.nodes[owner]?['parent']]?['name'] as String? ?? '')
-            .endsWith('Endpoints'))
+            .endsWith('Endpoints')) {
       return;
+    }
     final path = pathOf(v);
     if (path != null) hint(v, 'path', {'value': path});
   }
@@ -59,8 +61,9 @@ extension _FlutterHints on _Visitor {
     final v = n.expression;
     if (v is! BinaryExpression ||
         v.operator.lexeme != '??' ||
-        v.leftOperand is! SimpleIdentifier)
+        v.leftOperand is! SimpleIdentifier) {
       return;
+    }
     final rhs = v.rightOperand;
     hint(n, 'default', {
       'field': n.fieldName.name,
@@ -73,13 +76,14 @@ extension _FlutterHints on _Visitor {
   void creation(InstanceCreationExpression n) {
     final type = n.staticType?.element;
     final args = {
-      for (final a in n.argumentList.arguments.whereType<NamedExpression>())
-        a.name.label.name: a.expression,
+      for (final a in n.argumentList.arguments.whereType<NamedArgument>())
+        a.name.lexeme: a.argumentExpression,
     };
     final id = g.id(type);
     interactionSite(n, id, type?.name);
-    if (id != null)
+    if (id != null) {
       hint(n, 'creation', {'type': id, 'args': args.keys.toList()});
+    }
     if (type?.name == 'AutoRoute') {
       final page = args['page'];
       final route = page is PrefixedIdentifier
@@ -88,8 +92,9 @@ extension _FlutterHints on _Visitor {
           ? page.target?.staticType?.element
           : null;
       final path = pathOf(args['path']);
-      if (path != null && route != null)
+      if (path != null && route != null) {
         hint(n, 'route', {'type': g.id(route), 'value': path});
+      }
     }
   }
 
@@ -119,9 +124,9 @@ extension _FlutterHints on _Visitor {
         hint(n, 'registration', {'type': type, 'implementation': impl});
       }
     }
-    for (final a in args.whereType<NamedExpression>()) {
-      final v = a.expression;
-      if (a.name.label.name == 'endpoint' && fn != null) {
+    for (final a in args.whereType<NamedArgument>()) {
+      final v = a.argumentExpression;
+      if (a.name.lexeme == 'endpoint' && fn != null) {
         hint(a, 'endpoint', {
           'target': fn,
           'path': reference(v),
@@ -129,7 +134,7 @@ extension _FlutterHints on _Visitor {
           'receiver': target is SimpleIdentifier ? target.name : null,
         });
       }
-      if (a.name.label.name == 'method' &&
+      if (a.name.lexeme == 'method' &&
           RegExp(
             r'^RequestType\.(GET|POST|DELETE|PUT|PATCH|HEAD)$',
           ).hasMatch(v.toSource())) {

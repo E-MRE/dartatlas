@@ -16,6 +16,10 @@ part 'src/interactions.dart';
 
 typedef Row = Map<String, dynamic>;
 
+String _displayName(Element e) => e is ConstructorElement && e.name == 'new'
+    ? (e.enclosingElement.name ?? e.displayName)
+    : e.displayName;
+
 /// A snapshot contains project-relative paths and identifiers, never source text.
 Future<Row> scan(
   Directory project, {
@@ -23,8 +27,9 @@ Future<Row> scan(
   bool flutter = false,
 }) async {
   final root = project.resolveSymbolicLinksSync();
-  if (!File(p.join(root, 'pubspec.yaml')).existsSync())
+  if (!File(p.join(root, 'pubspec.yaml')).existsSync()) {
     throw FormatException('Expected a Dart package with pubspec.yaml');
+  }
   final dirs = ['lib', 'bin', if (tests) 'test']
       .map((d) => Directory(p.join(root, d)))
       .where((d) => d.existsSync() && !FileSystemEntity.isLinkSync(d.path));
@@ -36,8 +41,9 @@ Future<Row> scan(
           .map((f) => f.path)
           .where((f) => f.endsWith('.dart')),
   ]..sort();
-  if (paths.isEmpty)
+  if (paths.isEmpty) {
     throw FormatException('No Dart sources found in lib, bin or test');
+  }
   final graph = _Graph(root, flutter);
   final contexts = AnalysisContextCollection(includedPaths: [root]);
   try {
@@ -47,8 +53,9 @@ Future<Row> scan(
           .contextFor(path)
           .currentSession
           .getResolvedUnit(path);
-      if (result is! ResolvedUnitResult)
+      if (result is! ResolvedUnitResult) {
         throw StateError('Cannot resolve $file');
+      }
       final errors = result.diagnostics
           .where((d) => d.severity.name == 'error')
           .length;
@@ -104,8 +111,9 @@ class _Visitor extends RecursiveAstVisitor<void> {
   _Visitor(this.g, this.file, this.r) : owner = file;
   int line(AstNode n) => r.lineInfo.getLocation(n.offset).lineNumber;
   void edge(AstNode n, String kind, String? to) {
-    if (to != null)
+    if (to != null) {
       g.edges.add({'from': owner, 'kind': kind, 'to': to, 'line': line(n)});
+    }
   }
 
   void scope(AstNode n, Element? e, String kind, void Function() body) {
@@ -119,7 +127,7 @@ class _Visitor extends RecursiveAstVisitor<void> {
       'file': file,
       'line': line(n),
       'kind': kind,
-      'name': e!.displayName,
+      'name': _displayName(e!),
       'parent': owner,
       if (e is ClassElement &&
           e.allSupertypes.any(
@@ -171,8 +179,9 @@ class _Visitor extends RecursiveAstVisitor<void> {
         }
       }
       if (n is VariableDeclaration) capturePath(n.initializer);
-      if (n is MethodDeclaration && n.body is ExpressionFunctionBody)
+      if (n is MethodDeclaration && n.body is ExpressionFunctionBody) {
         capturePath((n.body as ExpressionFunctionBody).expression);
+      }
     }
     body();
     owner = prev;
@@ -348,12 +357,13 @@ class _Visitor extends RecursiveAstVisitor<void> {
   }
 
   void access(AstNode n, Element? e) {
-    if (e is PropertyAccessorElement)
+    if (e is PropertyAccessorElement) {
       edge(
         n,
         e is SetterElement ? 'writes' : 'reads',
         g.id(e.isOriginVariable ? e.variable : e),
       );
+    }
   }
 
   @override
@@ -371,8 +381,9 @@ class _Visitor extends RecursiveAstVisitor<void> {
       edge(n, 'references', g.id(n.element));
     }
     if (parent is PropertyAccess && parent.propertyName == n ||
-        parent is PrefixedIdentifier && parent.identifier == n)
+        parent is PrefixedIdentifier && parent.identifier == n) {
       target = parent!;
+    }
     final op = target.parent;
     if (op is AssignmentExpression && op.leftHandSide == target ||
         op is PostfixExpression && op.writeElement != null ||
@@ -390,8 +401,9 @@ class _Visitor extends RecursiveAstVisitor<void> {
   void visitImportDirective(ImportDirective n) {
     final path =
         n.libraryImport?.importedLibrary?.firstFragment.source.fullName;
-    if (path != null && p.isWithin(g.root, path))
+    if (path != null && p.isWithin(g.root, path)) {
       edge(n, 'imports', g.rel(path));
+    }
     super.visitImportDirective(n);
   }
 }
@@ -411,10 +423,11 @@ List<Row> impact(Row graph, String target) {
           (parent != null && "${parent['name']}.${n['name']}" == target);
     }).toList();
     if (hits.isEmpty) throw FormatException('Unknown node: $target');
-    if (hits.length > 1)
+    if (hits.length > 1) {
       throw FormatException(
         'Ambiguous symbol: $target. Use a snapshot ID: ${hits.map((n) => n["id"]).join(", ")}',
       );
+    }
     target = hits.single['id'];
   }
   final incoming = <String, List<Row>>{};
@@ -426,8 +439,9 @@ List<Row> impact(Row graph, String target) {
   final children = <String, List<String>>{};
   for (final n in nodes.values) {
     final parent = n['parent'];
-    if (parent is String && nodes[parent]?['kind'] != 'file')
+    if (parent is String && nodes[parent]?['kind'] != 'file') {
       (children[parent] ??= []).add(n['id']);
+    }
   }
   for (var i = 0; i < queue.length; i++) {
     for (final child in children[queue[i]] ?? const <String>[]) {
@@ -453,7 +467,7 @@ String encode(Object data) => jsonEncode(data);
 Row floorplan(Row graph) {
   final files = <String, Row>{};
   for (final n in graph['nodes']) {
-    if (n['kind'] == 'file')
+    if (n['kind'] == 'file') {
       files[n['file']] = {
         'path': n['file'],
         'repo': '.',
@@ -462,14 +476,16 @@ Row floorplan(Row graph) {
         'loc': n['lines'],
         'symbols': <Row>[],
       };
+    }
   }
   for (final n in graph['nodes']) {
-    if (n['kind'] != 'file')
+    if (n['kind'] != 'file') {
       files[n['file']]!['symbols'].add({
         'name': n['name'],
         'line': n['line'],
         'kind': n['kind'],
       });
+    }
   }
   return {
     'files': files.values.toList(),

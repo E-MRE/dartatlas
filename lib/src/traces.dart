@@ -2,8 +2,9 @@ part of '../dart_atlas.dart';
 
 /// Conservative candidates only. No inferred link is inserted in the call graph.
 List<Row> flutterTraces(Row graph) {
-  if (graph['flutterHints'] == null)
+  if (graph['flutterHints'] == null) {
     throw FormatException('Run scan --flutter first.');
+  }
   final nodes = {for (final n in graph['nodes']) n['id'] as String: n as Row};
   final hints = (graph['flutterHints'] as List).cast<Row>().where(
     (h) => h['file'].startsWith('lib/'),
@@ -74,8 +75,9 @@ List<Row> flutterTraces(Row graph) {
     final cls = parent(h['owner']);
     if (cls == null) continue;
     if (h['kind'] == 'default') (constructors[cls] ??= []).add(h);
-    if (h['kind'] == 'creation' && nodes[cls]?['kind'] != 'file')
+    if (h['kind'] == 'creation' && nodes[cls]?['kind'] != 'file') {
       (inner[h['type']] ??= []).add(h);
+    }
   }
   // Parent construction is a possible UI path, not a runtime navigation claim.
   List<Row> uiPath(String id) {
@@ -87,14 +89,16 @@ List<Row> flutterTraces(Row graph) {
       if (!seen.add(cls)) continue;
       final route = only(lookup(byType, cls, 'route'));
       if (route != null) return [route, ...path];
-      if (name(cls).endsWith('Page') && fallback.isEmpty)
+      if (name(cls).endsWith('Page') && fallback.isEmpty) {
         fallback = [nodes[cls]!, ...path];
+      }
       if (path.length >= 5) continue;
       for (final x in inner[cls] ?? <Row>[]) {
         final up = parent(x['owner']);
         if (up != null &&
-            (x['file'].contains('/screens/') || name(up).endsWith('Route')))
+            (x['file'].contains('/screens/') || name(up).endsWith('Route'))) {
           q.add((up, [x, ...path]));
+        }
       }
     }
     return fallback;
@@ -149,8 +153,9 @@ List<Row> flutterTraces(Row graph) {
           if (service == null ||
               getter?['type'] != service ||
               impl == null ||
-              !ancestors(impl).contains(service))
+              !ancestors(impl).contains(service)) {
             continue;
+          }
           final net = methods[(impl as String, name(ep['target']))];
           final verb = only(lookup(byOwner, net, 'verb'));
           if (verb == null) continue;
@@ -176,14 +181,16 @@ List<Row> flutterTraces(Row graph) {
           defaults(cls).where((r) => r['field'] == x['field']).toList(),
         );
         final impl = d?['implementation'];
-        if (impl == null || !ancestors(impl).contains(parent(x['target'])))
+        if (impl == null || !ancestors(impl).contains(parent(x['target']))) {
           continue;
+        }
         if (bindings.isEmpty &&
             creates.isNotEmpty &&
-            creates.every((a) => a['args'].contains(d!['param'])))
+            creates.every((a) => a['args'].contains(d!['param']))) {
           continue;
+        }
         final target = methods[(impl as String, name(x['target']))];
-        if (target != null && !trail.contains(target))
+        if (target != null && !trail.contains(target)) {
           follow(
             target,
             [
@@ -192,6 +199,7 @@ List<Row> flutterTraces(Row graph) {
             ],
             [...trail, target],
           );
+        }
       }
     }
 

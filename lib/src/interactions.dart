@@ -9,7 +9,7 @@ extension _Interactions on _Visitor {
     final bindings = <Row>[];
     for (final a in n.argumentList.arguments) {
       final param = a.correspondingParameter;
-      final key = a is NamedExpression ? a.name.label.name : param?.name;
+      final key = a is NamedArgument ? a.name.lexeme : param?.name;
       if (key == null) continue;
       final field = param is FieldFormalParameterElement
           ? g.id(param.field)
@@ -22,9 +22,9 @@ extension _Interactions on _Visitor {
       bindings.add({
         'name': key,
         'line': line(a),
-        if (field != null) 'target': field,
+        'target': ?field,
         if (trigger) 'trigger': true,
-        'events': callbackEvents(a is NamedExpression ? a.expression : a),
+        'events': callbackEvents(a.argumentExpression),
       });
     }
     if (bindings.isNotEmpty || id != null) {
@@ -48,8 +48,9 @@ extension _Interactions on _Visitor {
       ];
     }
     if (v is FunctionExpression) return bodyEvents(v.body);
-    if (v is PostfixExpression && v.operator.lexeme == '!')
+    if (v is PostfixExpression && v.operator.lexeme == '!') {
       return callbackEvents(v.operand);
+    }
     final target = v is Identifier || v is PropertyAccess ? reference(v) : null;
     return [
       {
@@ -93,8 +94,9 @@ class _BodyCalls extends RecursiveAstVisitor<void> {
           p is ConditionalExpression ||
           p is SwitchStatement ||
           p is BinaryExpression &&
-              ['&&', '||', '??'].contains(p.operator.lexeme))
+              ['&&', '||', '??'].contains(p.operator.lexeme)) {
         guarded = true;
+      }
     }
     events.add({
       'kind': 'call',

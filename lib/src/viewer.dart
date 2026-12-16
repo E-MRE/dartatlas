@@ -8,8 +8,9 @@ Future<Directory> atlasRoot() async {
   final library = await Isolate.resolvePackageUri(
     Uri.parse('package:dart_atlas/dart_atlas.dart'),
   );
-  if (library == null)
+  if (library == null) {
     throw const FileSystemException('Cannot locate DartAtlas assets');
+  }
   return File.fromUri(library).parent.parent;
 }
 
@@ -109,20 +110,21 @@ Future<String> renderMap(
   };
   Object? compact(Object? value) {
     if (value is List) return value.map(compact).toList();
-    if (value is Map)
+    if (value is Map) {
       return {
         for (final key in value.keys)
           key: references.contains(key) && value[key] is String
               ? ids[value[key]]
               : compact(value[key]),
       };
+    }
     return value;
   }
 
   final values = graph['values'];
   final payload = {
     'project': name,
-    if (editorRoot != null) 'editorRoot': editorRoot,
+    'editorRoot': ?editorRoot,
     if (changed != null)
       'changed': [
         for (final n in nodes)
@@ -201,8 +203,9 @@ void writeMap(File output, String html) {
   parent.createSync(recursive: true);
   final type = FileSystemEntity.typeSync(output.path, followLinks: false);
   if (type != FileSystemEntityType.notFound) {
-    if (type != FileSystemEntityType.file)
+    if (type != FileSystemEntityType.file) {
       throw FileSystemException('Not a regular file', output.path);
+    }
     final handle = output.openSync();
     try {
       if (String.fromCharCodes(handle.readSync(signature.length)) !=
